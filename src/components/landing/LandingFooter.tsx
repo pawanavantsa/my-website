@@ -52,8 +52,8 @@ export function LandingFooter() {
       ref={footerRef}
       className="relative z-[6] mt-16 flex h-[90vh] flex-col bg-[#eeeeee] px-6 pb-10 pt-10 sm:h-[70vh] md:h-[100vh]"
     >
-      <div className="landing-footer-top mx-auto flex flex-col gap-10 text-sm text-[#666] md:mt-10 md:w-7/10 md:flex-row md:justify-between">
-        <div className="landing-footer-block">
+      <div className="landing-footer-top mx-auto grid w-full max-w-[90rem] grid-cols-1 gap-12 px-2 text-sm text-[#666] sm:px-6 md:mt-10 md:grid-cols-3 md:gap-x-20 lg:gap-x-28 lg:px-10">
+        <div className="landing-footer-block md:max-w-[16rem]">
           <p className="font-medium text-black">Get in touch</p>
           <a
             href={mailtoHref()}
@@ -63,14 +63,21 @@ export function LandingFooter() {
           </a>
         </div>
 
-        <div className="landing-footer-block">
+        <div className="landing-footer-block md:max-w-[22rem] md:justify-self-center">
           <p className="font-medium text-black">Address</p>
-          {site.address.lines.map((line) => (
-            <p key={line}>{line}</p>
-          ))}
+          <Link
+            href="/hyderabad"
+            className="mt-0.5 block transition hover:text-black"
+          >
+            {site.address.lines.map((line) => (
+              <span key={line} className="block">
+                {line}
+              </span>
+            ))}
+          </Link>
         </div>
 
-        <div className="landing-footer-block">
+        <div className="landing-footer-block md:max-w-[16rem] md:justify-self-end md:text-right">
           <p className="font-medium text-black">Ready to build with us?</p>
           <Link
             href="/contact"

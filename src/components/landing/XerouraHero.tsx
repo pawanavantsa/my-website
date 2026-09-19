@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { gsap } from "gsap";
 import { InteractiveLogoReveal } from "@/components/home/InteractiveLogoReveal";
 import {
@@ -136,9 +137,20 @@ export function XerouraHero() {
             ))}
           </ul>
 
-          <p className="hero-text translate-y-4 text-xs uppercase tracking-[0.2em] text-brand-accent opacity-0">
-            Hyderabad · Global delivery
-          </p>
+          <div className="hero-text flex flex-wrap items-center gap-2 translate-y-4 opacity-0">
+            <Link
+              href="/hyderabad"
+              className="rounded-full border border-brand-accent/45 px-4 py-1.5 text-xs uppercase tracking-[0.2em] text-brand-accent transition hover:border-brand-accent hover:bg-brand-accent/10"
+            >
+              Hyderabad
+            </Link>
+            <Link
+              href="/ai-software"
+              className="rounded-full border border-brand-accent/45 px-4 py-1.5 text-xs uppercase tracking-[0.2em] text-brand-accent transition hover:border-brand-accent hover:bg-brand-accent/10"
+            >
+              Global delivery
+            </Link>
+          </div>
         </div>
       </div>
     </section>

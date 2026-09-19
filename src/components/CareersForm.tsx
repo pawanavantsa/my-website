@@ -122,15 +122,15 @@ export function CareersForm({
   }
 
   const inputClass = isDark
-    ? "mt-1 w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2.5 text-sm text-white shadow-sm outline-none transition placeholder:text-slate-500 focus:border-brand-accent focus:ring-2 focus:ring-brand-accent/25"
+    ? "mt-1.5 w-full rounded-xl border border-white/12 bg-black/35 px-3.5 py-2.5 text-sm text-white outline-none transition placeholder:text-white/25 focus:border-[#7ec8ff]/50 focus:ring-1 focus:ring-[#7ec8ff]/25"
     : "mt-1 w-full rounded-xl border border-slate-200 bg-white/80 px-3 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-brand-accent focus:ring-2 focus:ring-brand-accent/25 dark:border-slate-600 dark:bg-slate-900/80 dark:text-slate-100 dark:placeholder:text-slate-500";
 
   const formClass = isDark
-    ? "grid gap-5 rounded-3xl border border-white/10 bg-white/5 p-6 sm:p-8"
+    ? "grid gap-5 rounded-2xl border border-white/[0.08] bg-black/30 p-6 backdrop-blur-[2px] sm:p-8"
     : "grid gap-5 rounded-3xl border border-slate-100 bg-white/90 p-6 shadow-card backdrop-blur dark:border-slate-800 dark:bg-slate-900/80 sm:p-8";
 
   const labelClass = isDark
-    ? "text-sm font-medium text-slate-300"
+    ? "text-sm font-medium text-white/55"
     : "text-sm font-medium text-slate-700 dark:text-slate-300";
 
   const showCustomRole = selectedRoleId === CAREERS_OTHER_ROLE_ID;
@@ -238,7 +238,7 @@ export function CareersForm({
           <input
             type="file"
             accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-            className={`${inputClass} file:mr-3 file:rounded-lg file:border-0 file:bg-brand-primary/10 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-brand-primary`}
+            className={`${inputClass} file:mr-3 file:rounded-lg file:border-0 file:bg-[#7ec8ff]/15 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-[#7ec8ff]`}
             onChange={(e) => {
               const f = e.target.files?.[0] ?? null;
               setFile(f);
@@ -247,7 +247,9 @@ export function CareersForm({
             name="resume"
           />
           {fileName ? (
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-500">Selected: {fileName}</p>
+            <p className={`mt-1 text-xs ${isDark ? "text-white/30" : "text-slate-500"}`}>
+              Selected: {fileName}
+            </p>
           ) : null}
         </label>
         <label className={labelClass}>
@@ -284,7 +286,13 @@ export function CareersForm({
 
       {error ? <FormInlineError message={error} /> : null}
       {status === "success" ? (
-        <p className="rounded-2xl border border-emerald-200/90 bg-emerald-50/95 px-4 py-3 text-sm font-medium text-emerald-900 shadow-sm dark:border-emerald-500/25 dark:bg-emerald-950/40 dark:text-emerald-100 dark:shadow-card">
+        <p
+          className={`rounded-xl border px-4 py-3 text-sm font-medium ${
+            isDark
+              ? "border-emerald-400/25 bg-emerald-950/40 text-emerald-100"
+              : "border-emerald-200/90 bg-emerald-50/95 text-emerald-900 shadow-sm dark:border-emerald-500/25 dark:bg-emerald-950/40 dark:text-emerald-100"
+          }`}
+        >
           Thank you—your details were received. Our team will review your profile and reach out when
           there is a suitable opportunity.
         </p>
@@ -293,21 +301,25 @@ export function CareersForm({
       <button
         type="submit"
         disabled={status === "loading"}
-        className="inline-flex items-center justify-center rounded-full bg-gradient-to-r from-brand-primary to-brand-accent px-8 py-3 text-sm font-semibold text-white shadow-glow-sm transition hover:shadow-glow disabled:cursor-not-allowed disabled:opacity-60"
+        className={
+          isDark
+            ? "inline-flex items-center justify-center rounded-full border border-[#7ec8ff]/40 bg-[#7ec8ff]/12 px-8 py-3 text-sm font-medium text-[#7ec8ff] transition hover:border-[#7ec8ff]/60 hover:bg-[#7ec8ff]/18 disabled:cursor-not-allowed disabled:opacity-60"
+            : "inline-flex items-center justify-center rounded-full bg-gradient-to-r from-brand-primary to-brand-accent px-8 py-3 text-sm font-semibold text-white shadow-glow-sm transition hover:shadow-glow disabled:cursor-not-allowed disabled:opacity-60"
+        }
       >
         {status === "loading" ? "Submitting…" : "Submit application"}
       </button>
-      <p className={`text-xs ${isDark ? "text-slate-500" : "text-slate-500 dark:text-slate-500"}`}>
+      <p className={`text-xs ${isDark ? "text-white/30" : "text-slate-500 dark:text-slate-500"}`}>
         By submitting, you agree to our{" "}
         <a
-          className={`font-semibold ${isDark ? "text-brand-accent hover:text-white" : "text-brand-primary hover:text-brand-accent"}`}
+          className={`font-medium ${isDark ? "text-[#7ec8ff] hover:text-white" : "text-brand-primary hover:text-brand-accent"}`}
           href="/privacy-policy"
         >
           Privacy Policy
         </a>{" "}
         and{" "}
         <a
-          className={`font-semibold ${isDark ? "text-brand-accent hover:text-white" : "text-brand-primary hover:text-brand-accent"}`}
+          className={`font-medium ${isDark ? "text-[#7ec8ff] hover:text-white" : "text-brand-primary hover:text-brand-accent"}`}
           href="/terms-and-conditions"
         >
           Terms &amp; Conditions

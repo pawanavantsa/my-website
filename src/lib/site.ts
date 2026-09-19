@@ -3,7 +3,7 @@ export const site = {
   legalName: "Xeroura Technologies Private Limited",
   tagline: "Humanising Intelligence, Powered by AI",
   description:
-    "Xeroura Technologies builds production-ready AI products and enterprise platforms — copilots, workflow automation, and dedicated delivery pods from Hyderabad, India.",
+    "Xeroura Technologies is an AI software company for teams worldwide. We build production AI products, websites, mobile apps, and enterprise platforms — studio in Hyderabad, India.",
   email: "Connect@Xeroura.com",
   phone: "+91 92479 41982",
   cin: "U62010TS2026PTC214589",

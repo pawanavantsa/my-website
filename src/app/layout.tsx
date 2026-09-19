@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { DM_Sans, Outfit, Syne } from "next/font/google";
+import { JsonLd } from "@/components/JsonLd";
 import { SiteChrome } from "@/components/SiteChrome";
 import { ThemeProvider } from "@/components/ThemeProvider";
+import { organizationJsonLd, SITE_URL } from "@/lib/seo";
 import { site } from "@/lib/site";
 import "./globals.css";
 
@@ -24,24 +26,50 @@ const syne = Syne({
   display: "swap",
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
-
 export const metadata: Metadata = {
-  ...(siteUrl ? { metadataBase: new URL(siteUrl) } : {}),
+  metadataBase: new URL(SITE_URL),
   title: {
-    default: `${site.name} | ${site.tagline}`,
+    default: `${site.name} | AI products & software worldwide`,
     template: `%s | ${site.name}`,
   },
   description: site.description,
+  applicationName: site.name,
+  authors: [{ name: site.legalName, url: SITE_URL }],
+  creator: site.legalName,
+  publisher: site.legalName,
+  category: "technology",
+  keywords: [
+    "AI software company",
+    "AI products",
+    "custom software development",
+    "web development",
+    "mobile app development",
+    "software company Hyderabad",
+    "Xeroura Technologies",
+  ],
   openGraph: {
-    title: `${site.name} | ${site.tagline}`,
+    title: `${site.name} | AI products & software worldwide`,
     description: site.description,
     type: "website",
+    locale: "en_IN",
+    siteName: site.name,
+    url: SITE_URL,
   },
   twitter: {
     card: "summary_large_image",
-    title: `${site.name} | ${site.tagline}`,
+    title: `${site.name} | AI products & software worldwide`,
     description: site.description,
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
   },
 };
 
@@ -52,7 +80,7 @@ export default function RootLayout({
 }>) {
   return (
     <html
-      lang="en"
+      lang="en-IN"
       className={`dark ${outfit.variable} ${dmSans.variable} ${syne.variable}`}
       suppressHydrationWarning
     >
@@ -60,6 +88,7 @@ export default function RootLayout({
         <link rel="preload" href="/sounds/name-reveal-flips.mp3" as="fetch" crossOrigin="anonymous" />
       </head>
       <body className="min-h-screen overflow-x-clip font-sans">
+        <JsonLd data={organizationJsonLd()} />
         <ThemeProvider>
           <main className="relative z-10">{children}</main>
           <SiteChrome />

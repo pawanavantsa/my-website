@@ -244,8 +244,16 @@ function arcPoints(a: Vec3, b: Vec3): Vec3[] {
 type ProductNodeFieldProps = {
   /** Total products — one node each, plus FILLER_NODES unlabelled ones. */
   count: number;
-  /** Product currently hovered / active; the camera travels to its node. */
-  activeIndex: number;
+  /**
+   * Product currently hovered / active; the camera travels to its node.
+   * Ignored when `variant` is `"ambient"`.
+   */
+  activeIndex?: number;
+  /**
+   * `interactive` — products showcase (camera flies to active node).
+   * `ambient` — slow idle orbit for scrollable inner pages (no index jumps).
+   */
+  variant?: "interactive" | "ambient";
   /** Fade out while the expanded detail view is open. */
   dimmed?: boolean;
   className?: string;
@@ -253,7 +261,8 @@ type ProductNodeFieldProps = {
 
 export function ProductNodeField({
   count,
-  activeIndex,
+  activeIndex = 0,
+  variant = "interactive",
   dimmed = false,
   className = "",
 }: ProductNodeFieldProps) {
@@ -261,6 +270,7 @@ export function ProductNodeField({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const activeRef = useRef(activeIndex);
   activeRef.current = activeIndex;
+  const ambient = variant === "ambient";
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -345,31 +355,42 @@ export function ProductNodeField({
       const cy = height / 2;
 
       // --- camera ---------------------------------------------------------
-      const active = activeRef.current;
-      if (active !== lastActive) {
-        const target = targets[active] ?? { yaw: 0, pitch: 0 };
-        // Re-base the tween on wherever the camera currently is, so rapid
-        // hovers redirect mid-flight instead of snapping.
-        fromYaw = curYaw;
-        fromPitch = curPitch;
-        toYaw = fromYaw + shortestDelta(fromYaw, target.yaw);
-        toPitch = target.pitch;
-        flightStart = time;
-        lastActive = active;
+      let yaw: number;
+      let pitch: number;
+      let pull = 1;
+
+      if (ambient) {
+        // Slow continuous drift — no product-index jumps on scroll pages.
+        yaw = time * 0.000055 + Math.sin(time * 0.00012) * 0.18;
+        pitch = Math.sin(time * 0.00009 + 0.8) * 0.22;
+      } else {
+        const active = activeRef.current;
+        if (active !== lastActive) {
+          const target = targets[active] ?? { yaw: 0, pitch: 0 };
+          // Re-base the tween on wherever the camera currently is, so rapid
+          // hovers redirect mid-flight instead of snapping.
+          fromYaw = curYaw;
+          fromPitch = curPitch;
+          toYaw = fromYaw + shortestDelta(fromYaw, target.yaw);
+          toPitch = target.pitch;
+          flightStart = time;
+          lastActive = active;
+        }
+
+        const raw = Math.min(1, Math.max(0, (time - flightStart) / TRAVEL_MS));
+        const e = easeInOut(raw);
+        curYaw = fromYaw + (toYaw - fromYaw) * e;
+        curPitch = fromPitch + (toPitch - fromPitch) * e;
+
+        // Idle sway keeps it alive without disturbing where the flight lands.
+        yaw = curYaw + Math.sin(time * 0.00019) * 0.06;
+        pitch = curPitch + Math.sin(time * 0.00015 + 1.2) * 0.045;
+
+        // Slight pull-back at the midpoint of a flight — a cinematic beat that
+        // makes the travel legible rather than a straight cut.
+        pull = 1 - 0.06 * Math.sin(Math.PI * raw);
       }
 
-      const raw = Math.min(1, Math.max(0, (time - flightStart) / TRAVEL_MS));
-      const e = easeInOut(raw);
-      curYaw = fromYaw + (toYaw - fromYaw) * e;
-      curPitch = fromPitch + (toPitch - fromPitch) * e;
-
-      // Idle sway keeps it alive without disturbing where the flight lands.
-      const yaw = curYaw + Math.sin(time * 0.00019) * 0.06;
-      const pitch = curPitch + Math.sin(time * 0.00015 + 1.2) * 0.045;
-
-      // Slight pull-back at the midpoint of a flight — a cinematic beat that
-      // makes the travel legible rather than a straight cut.
-      const pull = 1 - 0.06 * Math.sin(Math.PI * raw);
       const scale = (Math.min(width, height) / (RADIUS * 2.15)) * pull;
 
       const project = (v: Vec3) => {
@@ -497,7 +518,7 @@ export function ProductNodeField({
       cancelAnimationFrame(raf);
       observer.disconnect();
     };
-  }, [count, reduced]);
+  }, [count, reduced, ambient]);
 
   return (
     <div

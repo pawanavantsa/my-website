@@ -1,17 +1,16 @@
 import type { Metadata } from "next";
 import { HomeLanding } from "@/components/landing/HomeLanding";
+import { pageMetadata } from "@/lib/seo";
 import { site } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: site.name,
-  description: site.description,
-  openGraph: {
-    title: `${site.name} | ${site.tagline}`,
+  ...pageMetadata({
+    title: "AI products & software worldwide",
     description: site.description,
-    type: "website",
-  },
-  alternates: {
-    canonical: "/",
+    path: "/",
+  }),
+  title: {
+    absolute: `${site.name} | AI products & software worldwide`,
   },
 };
 

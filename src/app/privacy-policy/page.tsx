@@ -2,24 +2,30 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { InnerPageShell } from "@/components/layout/InnerPageShell";
 import { ip } from "@/lib/inner-page";
+import { pageMetadata } from "@/lib/seo";
 import { mailtoHref, site } from "@/lib/site";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Privacy Policy",
-  robots: { index: true, follow: true },
-};
+  description: `Privacy Policy for ${site.legalName} — how we collect, use, and protect information on our Hyderabad website, products, and services.`,
+  path: "/privacy-policy",
+});
 
-const legalH2 = `${ip.h2} text-xl`;
-const legalH3 = "mt-4 text-sm font-semibold text-slate-200";
-const legalList = "mt-2 list-disc space-y-1 pl-5 text-slate-400";
+const legalH2 = `${ip.h2} text-[clamp(1.2rem,2.5vw,1.5rem)]`;
+const legalH3 = "mt-5 text-sm font-medium tracking-wide text-white/70";
+const legalList = "mt-2 list-disc space-y-1.5 pl-5 text-white/45";
 
 export default function PrivacyPolicyPage() {
   return (
     <InnerPageShell>
-      <article className={`${ip.container} max-w-3xl py-14 sm:py-20`}>
+      <article className={`${ip.container} max-w-3xl py-16 sm:py-24`}>
+        <div className={ip.eyebrowRow}>
+          <p className={ip.eyebrow}>Legal</p>
+          <span className={ip.eyebrowRule} aria-hidden />
+        </div>
         <h1 className={ip.h1}>Privacy Policy</h1>
-        <p className={`${ip.muted} mt-2 text-sm`}>For {site.legalName}</p>
-        <p className={`${ip.body} mt-1 text-sm font-medium`}>Last updated: April 2026</p>
+        <p className={`${ip.muted} mt-3 text-sm`}>For {site.legalName}</p>
+        <p className={`${ip.muted} mt-1 text-sm`}>Last updated: April 2026</p>
 
         <div className={`mt-10 space-y-8 ${ip.bodyLg}`}>
           <p>
