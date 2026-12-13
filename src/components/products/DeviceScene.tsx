@@ -5,6 +5,7 @@ import {
   ContactShadows,
   Environment,
   Lightformer,
+  MeshReflectorMaterial,
   RoundedBox,
 } from "@react-three/drei";
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
@@ -20,7 +21,7 @@ import * as THREE from "three";
  */
 
 /** "plinth" = turned stand under the devices; "floor" = open studio floor. */
-export type StageVariant = "plinth" | "floor";
+export type StageVariant = "plinth" | "floor" | "mirror" | "slab";
 
 export type DeviceSceneProps = {
   variant?: StageVariant;
@@ -197,7 +198,13 @@ function roundedPlane(w: number, h: number, r: number, segments = 10) {
 }
 
 /** Slab with a softly bevelled rim, centred on Z, front face at +depth/2. */
-function roundedSlab(w: number, h: number, r: number, depth: number, bevel: number) {
+function roundedSlab(
+  w: number,
+  h: number,
+  r: number,
+  depth: number,
+  bevel: number,
+) {
   const geo = new THREE.ExtrudeGeometry(
     roundedRectShape(w - bevel * 2, h - bevel * 2, Math.max(0.001, r - bevel)),
     {
@@ -247,9 +254,21 @@ function keyboardLayout() {
   const rows = [
     { z: -0.86, h: 0.09, widths: Array(14).fill(1) as number[] },
     { z: -0.71, h: 0.152, widths: [...Array(13).fill(1), 1] as number[] },
-    { z: -0.535, h: 0.152, widths: [1.45, ...Array(12).fill(1), 0.55] as number[] },
-    { z: -0.36, h: 0.152, widths: [1.75, ...Array(11).fill(1), 1.25] as number[] },
-    { z: -0.185, h: 0.152, widths: [2.3, ...Array(10).fill(1), 1.7] as number[] },
+    {
+      z: -0.535,
+      h: 0.152,
+      widths: [1.45, ...Array(12).fill(1), 0.55] as number[],
+    },
+    {
+      z: -0.36,
+      h: 0.152,
+      widths: [1.75, ...Array(11).fill(1), 1.25] as number[],
+    },
+    {
+      z: -0.185,
+      h: 0.152,
+      widths: [2.3, ...Array(10).fill(1), 1.7] as number[],
+    },
     {
       z: -0.01,
       h: 0.152,
@@ -491,7 +510,9 @@ function Laptop({
       swapT.current = 0;
     }
     swapT.current = Math.min(1, swapT.current + dt / 0.38);
-    const dip = reduced ? 1 : 0.35 + 0.65 * Math.abs(Math.cos(swapT.current * Math.PI));
+    const dip = reduced
+      ? 1
+      : 0.35 + 0.65 * Math.abs(Math.cos(swapT.current * Math.PI));
 
     // The panel only lights once the lid is well past vertical-ish.
     const powered = open ? THREE.MathUtils.smoothstep(deg, 60, 100) : 0;
@@ -634,15 +655,28 @@ function Phone({
   const sheen = useSheenMaterial();
 
   const bodyGeo = useMemo(
-    () => roundedSlab(PHONE.width, PHONE.height, PHONE.radius, PHONE.depth, 0.014),
+    () =>
+      roundedSlab(PHONE.width, PHONE.height, PHONE.radius, PHONE.depth, 0.014),
     [],
   );
   const screenGeo = useMemo(
-    () => roundedPlane(PHONE_SCREEN_W, PHONE_SCREEN_H, PHONE.radius - PHONE.bezel, 12),
+    () =>
+      roundedPlane(
+        PHONE_SCREEN_W,
+        PHONE_SCREEN_H,
+        PHONE.radius - PHONE.bezel,
+        12,
+      ),
     [],
   );
   const glassGeo = useMemo(
-    () => roundedPlane(PHONE.width - 0.012, PHONE.height - 0.012, PHONE.radius - 0.006, 12),
+    () =>
+      roundedPlane(
+        PHONE.width - 0.012,
+        PHONE.height - 0.012,
+        PHONE.radius - 0.006,
+        12,
+      ),
     [],
   );
   const islandGeo = useMemo(() => roundedPlane(0.2, 0.058, 0.029, 8), []);
@@ -681,7 +715,9 @@ function Phone({
       swapT.current = 0;
     }
     swapT.current = Math.min(1, swapT.current + dt / 0.38);
-    const dip = reduced ? 1 : 0.35 + 0.65 * Math.abs(Math.cos(swapT.current * Math.PI));
+    const dip = reduced
+      ? 1
+      : 0.35 + 0.65 * Math.abs(Math.cos(swapT.current * Math.PI));
     const on = up && !hideScreen ? 1 : 0;
     if (hideScreen) {
       glow.current.value = 0;
@@ -698,7 +734,11 @@ function Phone({
   return (
     <group ref={group}>
       <mesh geometry={bodyGeo} material={m.darkAluminium} castShadow />
-      <mesh geometry={glassGeo} material={m.glass} position={[0, 0, front + 0.002]} />
+      <mesh
+        geometry={glassGeo}
+        material={m.glass}
+        position={[0, 0, front + 0.002]}
+      />
       <group position={[0, 0, front + 0.004]}>
         <ScreenSurface
           geometry={screenGeo}
@@ -720,7 +760,13 @@ function Phone({
       />
 
       {/* Back: camera plateau with two lenses */}
-      <group position={[-PHONE.width / 2 + 0.2, PHONE.height / 2 - 0.2, -front - 0.008]}>
+      <group
+        position={[
+          -PHONE.width / 2 + 0.2,
+          PHONE.height / 2 - 0.2,
+          -front - 0.008,
+        ]}
+      >
         <mesh geometry={bumpGeo} material={m.darkAluminium} />
         {[
           [-0.065, 0.065],
@@ -738,16 +784,24 @@ function Phone({
       </group>
 
       {/* Side buttons */}
-      <mesh position={[PHONE.width / 2 + 0.004, 0.25, 0]} material={m.darkAluminium}>
+      <mesh
+        position={[PHONE.width / 2 + 0.004, 0.25, 0]}
+        material={m.darkAluminium}
+      >
         <boxGeometry args={[0.012, 0.2, 0.026]} />
       </mesh>
-      <mesh position={[-PHONE.width / 2 - 0.004, 0.36, 0]} material={m.darkAluminium}>
+      <mesh
+        position={[-PHONE.width / 2 - 0.004, 0.36, 0]}
+        material={m.darkAluminium}
+      >
         <boxGeometry args={[0.012, 0.12, 0.026]} />
       </mesh>
-      <mesh position={[-PHONE.width / 2 - 0.004, 0.2, 0]} material={m.darkAluminium}>
+      <mesh
+        position={[-PHONE.width / 2 - 0.004, 0.2, 0]}
+        material={m.darkAluminium}
+      >
         <boxGeometry args={[0.012, 0.12, 0.026]} />
       </mesh>
-
     </group>
   );
 }
@@ -775,6 +829,153 @@ function useGlowTexture() {
 
 const PEDESTAL_RADIUS = 2.1;
 const PEDESTAL_HEIGHT = 0.42;
+
+/** Glossy black floor that mirrors the devices and fades into the page. */
+function MirrorFloor() {
+  // alphaMap reads the green channel, so this is an opaque white-to-black ramp.
+  const fade = useMemo(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 256;
+    canvas.height = 256;
+    const ctx = canvas.getContext("2d")!;
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, 256, 256);
+    const g = ctx.createRadialGradient(128, 128, 0, 128, 128, 128);
+    g.addColorStop(0, "#fff");
+    g.addColorStop(0.5, "#bbb");
+    g.addColorStop(1, "#000");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 256, 256);
+    return new THREE.CanvasTexture(canvas);
+  }, []);
+  const glowTex = useGlowTexture();
+  const glow = useMemo(
+    () =>
+      new THREE.MeshBasicMaterial({
+        map: glowTex,
+        color: new THREE.Color("#3f86e6"),
+        transparent: true,
+        opacity: 0.22,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        toneMapped: false,
+      }),
+    [glowTex],
+  );
+  return (
+    <group>
+      {/* Faint pool of the scene's blue light so the floor has presence. */}
+      <mesh
+        position={[0.1, 0.001, 0.2]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        material={glow}
+        renderOrder={1}
+      >
+        <planeGeometry args={[6.4, 5]} />
+      </mesh>
+      <mesh position={[0.1, -0.002, 0.2]} rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[3.1, 96]} />
+        <MeshReflectorMaterial
+          alphaMap={fade}
+          transparent
+          color="#0d1118"
+          metalness={0.4}
+          roughness={0.55}
+          mirror={1}
+          blur={[120, 40]}
+          mixBlur={0.6}
+          mixStrength={9}
+          mixContrast={1}
+          resolution={512}
+          envMapIntensity={0.3}
+        />
+      </mesh>
+    </group>
+  );
+}
+
+const SLAB = { w: 4.7, d: 2.8, h: 0.08, r: 0.32, lift: 0.0 } as const;
+
+/** Thin rounded glass slab floating over a pool of light. */
+function GlassSlab({ reduced }: { reduced: boolean }) {
+  const slabGeo = useMemo(() => {
+    const g = roundedSlab(SLAB.w, SLAB.d, SLAB.r, SLAB.h, 0.02);
+    g.rotateX(-Math.PI / 2);
+    g.translate(0, -SLAB.h / 2, 0);
+    return g;
+  }, []);
+  const edgeGeo = useMemo(() => {
+    const outer = roundedRectShape(SLAB.w - 0.02, SLAB.d - 0.02, SLAB.r - 0.01);
+    const inner = roundedRectShape(
+      SLAB.w - 0.05,
+      SLAB.d - 0.05,
+      SLAB.r - 0.025,
+    );
+    outer.holes.push(new THREE.Path(inner.getPoints(48).reverse()));
+    const g = new THREE.ShapeGeometry(outer, 24);
+    g.rotateX(-Math.PI / 2);
+    return g;
+  }, []);
+  const glass = useMemo(
+    () =>
+      new THREE.MeshPhysicalMaterial({
+        color: "#10151d",
+        metalness: 0.2,
+        roughness: 0.22,
+        clearcoat: 1,
+        clearcoatRoughness: 0.18,
+        envMapIntensity: 0.55,
+      }),
+    [],
+  );
+  const edge = useMemo(
+    () =>
+      new THREE.MeshBasicMaterial({
+        color: new THREE.Color("#7ec8ff"),
+        transparent: true,
+        opacity: 0.55,
+        toneMapped: false,
+      }),
+    [],
+  );
+  const glowTex = useGlowTexture();
+  const glow = useMemo(
+    () =>
+      new THREE.MeshBasicMaterial({
+        map: glowTex,
+        color: new THREE.Color("#3f86e6"),
+        transparent: true,
+        opacity: 0.45,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        toneMapped: false,
+      }),
+    [glowTex],
+  );
+
+  useFrame((state) => {
+    if (reduced) return;
+    const t = state.clock.elapsedTime;
+    edge.opacity = 0.42 + Math.sin(t * 0.9) * 0.1;
+    glow.opacity = 0.4 + Math.sin(t * 0.7) * 0.06;
+  });
+
+  return (
+    <group position={[0.1, 0, 0.15]} rotation={[0, 0.06, 0]}>
+      <mesh geometry={slabGeo} material={glass} />
+      {/* Hairline of light around the top edge. */}
+      <mesh geometry={edgeGeo} material={edge} position={[0, 0.0015, 0]} />
+      {/* Light pooling under the slab, which floats clear of the floor. */}
+      <mesh
+        position={[0, -0.45, 0]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        material={glow}
+      >
+        <planeGeometry args={[SLAB.w * 1.6, SLAB.d * 2.2]} />
+      </mesh>
+    </group>
+  );
+}
 
 function Pedestal({
   m,
@@ -827,7 +1028,11 @@ function Pedestal({
       ) : null}
       {/* Cool light pooling on the ground below the floating plinth. */}
       <mesh
-        position={[0, variant === "plinth" ? -PEDESTAL_HEIGHT - 0.12 : -0.01, 0]}
+        position={[
+          0,
+          variant === "plinth" ? -PEDESTAL_HEIGHT - 0.12 : -0.01,
+          0,
+        ]}
         rotation={[-Math.PI / 2, 0, 0]}
         material={glowMat}
         renderOrder={-1}
@@ -944,8 +1149,18 @@ function Rig({
       }
       g.updateMatrixWorld();
     }
-    syncProxy(webScreen.current, webProxyRef.current, LAPTOP.screenW, LAPTOP.screenH);
-    syncProxy(mobileScreen.current, mobileProxyRef.current, PHONE_SCREEN_W, PHONE_SCREEN_H);
+    syncProxy(
+      webScreen.current,
+      webProxyRef.current,
+      LAPTOP.screenW,
+      LAPTOP.screenH,
+    );
+    syncProxy(
+      mobileScreen.current,
+      mobileProxyRef.current,
+      PHONE_SCREEN_W,
+      PHONE_SCREEN_H,
+    );
   });
 
   return <group ref={group}>{children}</group>;
@@ -964,14 +1179,44 @@ function Scene(props: DeviceSceneProps) {
     <>
       <ambientLight intensity={0.2} color="#dbe7ff" />
       <directionalLight position={[4, 7, 5]} intensity={1.4} color="#eef5ff" />
-      <directionalLight position={[-5, 3, -4]} intensity={0.6} color="#6fa8f0" />
+      <directionalLight
+        position={[-5, 3, -4]}
+        intensity={0.6}
+        color="#6fa8f0"
+      />
 
       {/* Studio reflections built from light cards — no HDRI download. */}
       <Environment resolution={256} frames={1}>
-        <Lightformer form="circle" intensity={1.6} position={[0, 6, 2]} rotation-x={Math.PI / 2} scale={[9, 9, 1]} />
-        <Lightformer form="rect" intensity={1.4} color="#cfe2ff" position={[6, 2, 3]} rotation-y={-Math.PI / 2} scale={[6, 2, 1]} />
-        <Lightformer form="rect" intensity={0.9} color="#5b9cff" position={[-6, 1.5, -2]} rotation-y={Math.PI / 2} scale={[8, 2.5, 1]} />
-        <Lightformer form="ring" intensity={0.5} color="#7ec8ff" position={[0, 2, -7]} scale={4} />
+        <Lightformer
+          form="circle"
+          intensity={1.6}
+          position={[0, 6, 2]}
+          rotation-x={Math.PI / 2}
+          scale={[9, 9, 1]}
+        />
+        <Lightformer
+          form="rect"
+          intensity={1.4}
+          color="#cfe2ff"
+          position={[6, 2, 3]}
+          rotation-y={-Math.PI / 2}
+          scale={[6, 2, 1]}
+        />
+        <Lightformer
+          form="rect"
+          intensity={0.9}
+          color="#5b9cff"
+          position={[-6, 1.5, -2]}
+          rotation-y={Math.PI / 2}
+          scale={[8, 2.5, 1]}
+        />
+        <Lightformer
+          form="ring"
+          intensity={0.5}
+          color="#7ec8ff"
+          position={[0, 2, -7]}
+          scale={4}
+        />
       </Environment>
 
       <Rig
@@ -981,7 +1226,17 @@ function Scene(props: DeviceSceneProps) {
         webProxyRef={props.webProxyRef}
         mobileProxyRef={props.mobileProxyRef}
       >
-        <Pedestal m={m} reduced={props.reduced} variant={props.variant ?? "plinth"} />
+        {(props.variant ?? "mirror") === "mirror" ? (
+          <MirrorFloor />
+        ) : props.variant === "slab" ? (
+          <GlassSlab reduced={props.reduced} />
+        ) : (
+          <Pedestal
+            m={m}
+            reduced={props.reduced}
+            variant={props.variant ?? "plinth"}
+          />
+        )}
         <ContactShadows
           position={[0.15, PEDESTAL_TOP + 0.002, 0.1]}
           scale={[5.4, 4.2]}
@@ -1035,7 +1290,9 @@ export default function DeviceScene(props: DeviceSceneProps) {
   useEffect(() => {
     const el = host.current;
     if (!el || typeof IntersectionObserver === "undefined") return;
-    const io = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting));
+    const io = new IntersectionObserver(([entry]) =>
+      setVisible(entry.isIntersecting),
+    );
     io.observe(el);
     return () => io.disconnect();
   }, []);
@@ -1046,7 +1303,11 @@ export default function DeviceScene(props: DeviceSceneProps) {
         frameloop={frozen || !visible ? "never" : "always"}
         dpr={[1, 1.75]}
         camera={{ fov: 26, near: 2, far: 40 }}
-        gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
+        gl={{
+          antialias: true,
+          alpha: true,
+          powerPreference: "high-performance",
+        }}
         style={{ pointerEvents: "none" }}
       >
         <Scene {...props} />

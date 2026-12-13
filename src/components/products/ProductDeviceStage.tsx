@@ -57,11 +57,13 @@ export function ProductDeviceStage({
   const hasMobile = productHasMobile(product);
   const webProxyRef = useRef<HTMLDivElement>(null);
   const mobileProxyRef = useRef<HTMLDivElement>(null);
-  // Preview switch while the stage design is being reviewed: ?stage=floor
-  const [variant, setVariant] = useState<StageVariant>("plinth");
+  // Preview switch while the stage design is being reviewed: ?stage=slab
+  const [variant, setVariant] = useState<StageVariant>("mirror");
   useEffect(() => {
     const q = new URLSearchParams(window.location.search).get("stage");
-    if (q === "floor" || q === "plinth") setVariant(q);
+    if (q === "floor" || q === "plinth" || q === "mirror" || q === "slab") {
+      setVariant(q);
+    }
   }, []);
 
   const web = screenOf(product, "web");
