@@ -266,6 +266,7 @@ export function ProductsShowcase({ products }: ProductsShowcaseProps) {
             <ProductDeviceStage
               product={active}
               hideScreens={hideDeviceScreens}
+              paused={opened && !detailsOut}
             />
           </motion.button>
         </motion.div>
