@@ -5,7 +5,6 @@ import {
   ContactShadows,
   Environment,
   Lightformer,
-  MeshReflectorMaterial,
   RoundedBox,
 } from "@react-three/drei";
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
@@ -13,18 +12,14 @@ import * as THREE from "three";
 
 /**
  * Real-time WebGL stage for the products showcase: a procedurally modelled
- * laptop and phone on a turned pedestal. Everything is built from primitives
+ * laptop and phone on a floating glass slab. Everything is built from primitives
  * (no downloaded meshes or HDRIs), so the scene weighs nothing beyond three.js
  * and the product screenshots it maps onto the screens.
  *
  * Units are loosely "decimetres": the laptop is 3.0 wide, the phone 1.5 tall.
  */
 
-/** "plinth" = turned stand under the devices; "floor" = open studio floor. */
-export type StageVariant = "plinth" | "floor" | "mirror" | "slab";
-
 export type DeviceSceneProps = {
-  variant?: StageVariant;
   /** Laptop lid open with web UI. */
   laptopOpen: boolean;
   /** Phone standing with mobile UI (otherwise laid flat, screen off). */
@@ -69,7 +64,7 @@ const PHONE = {
 
 const PHONE_SCREEN_W = PHONE.width - PHONE.bezel * 2;
 const PHONE_SCREEN_H = PHONE.height - PHONE.bezel * 2;
-const PEDESTAL_TOP = 0;
+const STAGE_TOP = 0;
 
 /* ------------------------------------------------------------------------ */
 /* Motion helpers                                                            */
@@ -221,29 +216,6 @@ function roundedSlab(
   return geo;
 }
 
-/**
- * Turned plinth: flat top, a small chamfer that catches a thin line of light,
- * straight walls, and a recessed foot so it reads as floating just off the
- * ground rather than as a plate.
- */
-function pedestalGeometry(radius: number, height: number) {
-  const c = 0.035;
-  const foot = 0.16;
-  const pts = [
-    new THREE.Vector2(0, 0),
-    new THREE.Vector2(radius - c, 0),
-    new THREE.Vector2(radius, -c),
-    new THREE.Vector2(radius, -height + 0.05),
-    new THREE.Vector2(radius - 0.05, -height),
-    new THREE.Vector2(radius - foot, -height),
-    new THREE.Vector2(radius - foot, -height - 0.06),
-    new THREE.Vector2(0, -height - 0.06),
-  ];
-  const geo = new THREE.LatheGeometry(pts, 128);
-  geo.computeVertexNormals();
-  return geo;
-}
-
 /** Key layout for a compact laptop keyboard: [x, z, w, d] in deck space. */
 function keyboardLayout() {
   const keys: Array<[number, number, number, number]> = [];
@@ -341,18 +313,6 @@ function useMaterials() {
       clearcoat: 0.6,
       envMapIntensity: 1,
     });
-    const pedestal = new THREE.MeshPhysicalMaterial({
-      color: "#0b0e13",
-      metalness: 0.2,
-      roughness: 0.78,
-      envMapIntensity: 0.4,
-    });
-    const pedestalSide = new THREE.MeshPhysicalMaterial({
-      color: "#4b525d",
-      metalness: 0.92,
-      roughness: 0.3,
-      envMapIntensity: 1,
-    });
     const lens = new THREE.MeshPhysicalMaterial({
       color: "#07080b",
       metalness: 0.3,
@@ -367,8 +327,6 @@ function useMaterials() {
       key,
       well,
       trackpad,
-      pedestal,
-      pedestalSide,
       lens,
     };
   }, []);
@@ -539,7 +497,7 @@ function Laptop({
         material={m.aluminium}
         castShadow
       />
-      {/* Rubber feet so it sits on the plinth rather than in it. */}
+      {/* Rubber feet so it sits on the slab rather than in it. */}
       <mesh position={[0, -0.004, 0]} material={m.key}>
         <boxGeometry args={[LAPTOP.width * 0.9, 0.008, LAPTOP.depth * 0.86]} />
       </mesh>
@@ -695,7 +653,7 @@ function Phone({
     const z = go(posZ.current, lead ? 0.95 : 0.74, 0.45);
     const s = go(size.current, lead ? 1.28 : 1, 0.45);
 
-    // Standing: hovers a touch above the plinth with a slow bob.
+    // Standing: hovers a touch above the slab with a slow bob.
     // Down: rests flat, face up, screen dark.
     const bob = reduced ? 0 : Math.sin(state.clock.elapsedTime * 1.1) * 0.018;
     const standY = (PHONE.height / 2) * s + 0.07 + bob;
@@ -807,10 +765,10 @@ function Phone({
 }
 
 /* ------------------------------------------------------------------------ */
-/* Pedestal                                                                  */
+/* Platform                                                                  */
 /* ------------------------------------------------------------------------ */
 
-/** Soft radial falloff used for the floor glow under the plinth. */
+/** Soft radial falloff used for the light pool under the slab. */
 function useGlowTexture() {
   return useMemo(() => {
     const canvas = document.createElement("canvas");
@@ -827,74 +785,7 @@ function useGlowTexture() {
   }, []);
 }
 
-const PEDESTAL_RADIUS = 2.1;
-const PEDESTAL_HEIGHT = 0.42;
-
-/** Glossy black floor that mirrors the devices and fades into the page. */
-function MirrorFloor() {
-  // alphaMap reads the green channel, so this is an opaque white-to-black ramp.
-  const fade = useMemo(() => {
-    const canvas = document.createElement("canvas");
-    canvas.width = 256;
-    canvas.height = 256;
-    const ctx = canvas.getContext("2d")!;
-    ctx.fillStyle = "#000";
-    ctx.fillRect(0, 0, 256, 256);
-    const g = ctx.createRadialGradient(128, 128, 0, 128, 128, 128);
-    g.addColorStop(0, "#fff");
-    g.addColorStop(0.5, "#bbb");
-    g.addColorStop(1, "#000");
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, 256, 256);
-    return new THREE.CanvasTexture(canvas);
-  }, []);
-  const glowTex = useGlowTexture();
-  const glow = useMemo(
-    () =>
-      new THREE.MeshBasicMaterial({
-        map: glowTex,
-        color: new THREE.Color("#3f86e6"),
-        transparent: true,
-        opacity: 0.22,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-        toneMapped: false,
-      }),
-    [glowTex],
-  );
-  return (
-    <group>
-      {/* Faint pool of the scene's blue light so the floor has presence. */}
-      <mesh
-        position={[0.1, 0.001, 0.2]}
-        rotation={[-Math.PI / 2, 0, 0]}
-        material={glow}
-        renderOrder={1}
-      >
-        <planeGeometry args={[6.4, 5]} />
-      </mesh>
-      <mesh position={[0.1, -0.002, 0.2]} rotation={[-Math.PI / 2, 0, 0]}>
-        <circleGeometry args={[3.1, 96]} />
-        <MeshReflectorMaterial
-          alphaMap={fade}
-          transparent
-          color="#0d1118"
-          metalness={0.4}
-          roughness={0.55}
-          mirror={1}
-          blur={[120, 40]}
-          mixBlur={0.6}
-          mixStrength={9}
-          mixContrast={1}
-          resolution={512}
-          envMapIntensity={0.3}
-        />
-      </mesh>
-    </group>
-  );
-}
-
-const SLAB = { w: 4.7, d: 2.8, h: 0.08, r: 0.32, lift: 0.0 } as const;
+const SLAB = { w: 4.7, d: 2.8, h: 0.08, r: 0.32 } as const;
 
 /** Thin rounded glass slab floating over a pool of light. */
 function GlassSlab({ reduced }: { reduced: boolean }) {
@@ -972,72 +863,6 @@ function GlassSlab({ reduced }: { reduced: boolean }) {
         material={glow}
       >
         <planeGeometry args={[SLAB.w * 1.6, SLAB.d * 2.2]} />
-      </mesh>
-    </group>
-  );
-}
-
-function Pedestal({
-  m,
-  reduced,
-  variant,
-}: {
-  m: Materials;
-  reduced: boolean;
-  variant: StageVariant;
-}) {
-  const geo = useMemo(
-    () => pedestalGeometry(PEDESTAL_RADIUS, PEDESTAL_HEIGHT),
-    [],
-  );
-  const glowTex = useGlowTexture();
-  const glowMat = useMemo(
-    () =>
-      new THREE.MeshBasicMaterial({
-        map: glowTex,
-        color: new THREE.Color("#3f86e6"),
-        transparent: true,
-        opacity: 0.32,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-        toneMapped: false,
-      }),
-    [glowTex],
-  );
-
-  useFrame((state) => {
-    if (reduced) return;
-    const base = variant === "plinth" ? 0.28 : 0.5;
-    glowMat.opacity = base + Math.sin(state.clock.elapsedTime * 0.7) * 0.05;
-  });
-
-  return (
-    <group position={[0.15, PEDESTAL_TOP, 0.1]} scale={[1.14, 1, 0.86]}>
-      {variant === "plinth" ? (
-        <>
-          <mesh geometry={geo} material={m.pedestalSide} />
-          {/* Matte top laid over the lathe's cap so it doesn't mirror the scene. */}
-          <mesh
-            position={[0, 0.0015, 0]}
-            rotation={[-Math.PI / 2, 0, 0]}
-            material={m.pedestal}
-          >
-            <circleGeometry args={[PEDESTAL_RADIUS - 0.035, 128]} />
-          </mesh>
-        </>
-      ) : null}
-      {/* Cool light pooling on the ground below the floating plinth. */}
-      <mesh
-        position={[
-          0,
-          variant === "plinth" ? -PEDESTAL_HEIGHT - 0.12 : -0.01,
-          0,
-        ]}
-        rotation={[-Math.PI / 2, 0, 0]}
-        material={glowMat}
-        renderOrder={-1}
-      >
-        <planeGeometry args={[PEDESTAL_RADIUS * 3, PEDESTAL_RADIUS * 3]} />
       </mesh>
     </group>
   );
@@ -1226,19 +1051,9 @@ function Scene(props: DeviceSceneProps) {
         webProxyRef={props.webProxyRef}
         mobileProxyRef={props.mobileProxyRef}
       >
-        {(props.variant ?? "mirror") === "mirror" ? (
-          <MirrorFloor />
-        ) : props.variant === "slab" ? (
-          <GlassSlab reduced={props.reduced} />
-        ) : (
-          <Pedestal
-            m={m}
-            reduced={props.reduced}
-            variant={props.variant ?? "plinth"}
-          />
-        )}
+        <GlassSlab reduced={props.reduced} />
         <ContactShadows
-          position={[0.15, PEDESTAL_TOP + 0.002, 0.1]}
+          position={[0.15, STAGE_TOP + 0.002, 0.1]}
           scale={[5.4, 4.2]}
           resolution={512}
           blur={2.4}
@@ -1246,7 +1061,7 @@ function Scene(props: DeviceSceneProps) {
           opacity={0.75}
           color="#000000"
         />
-        <group position={[-0.55, PEDESTAL_TOP, -0.12]} rotation={[0, 0.3, 0]}>
+        <group position={[-0.55, STAGE_TOP, -0.12]} rotation={[0, 0.3, 0]}>
           <Laptop
             m={m}
             open={props.laptopOpen}

@@ -2,8 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useReducedMotion } from "framer-motion";
-import { useEffect, useRef, useState } from "react";
-import type { StageVariant } from "./DeviceScene";
+import { useRef } from "react";
 import type { Product, ProductSlide } from "@/lib/products";
 import { productHasMobile, productHasWeb } from "@/lib/products";
 
@@ -37,7 +36,7 @@ function screenOf(
 }
 
 /**
- * Laptop + phone on a pedestal, rendered in WebGL (see DeviceScene). The lid
+ * Laptop + phone on a glass slab, rendered in WebGL (see DeviceScene). The lid
  * opens for products with a web app, the phone stands up for products with a
  * mobile app, and mobile-only products bring the phone forward.
  *
@@ -57,14 +56,6 @@ export function ProductDeviceStage({
   const hasMobile = productHasMobile(product);
   const webProxyRef = useRef<HTMLDivElement>(null);
   const mobileProxyRef = useRef<HTMLDivElement>(null);
-  // Preview switch while the stage design is being reviewed: ?stage=slab
-  const [variant, setVariant] = useState<StageVariant>("mirror");
-  useEffect(() => {
-    const q = new URLSearchParams(window.location.search).get("stage");
-    if (q === "floor" || q === "plinth" || q === "mirror" || q === "slab") {
-      setVariant(q);
-    }
-  }, []);
 
   const web = screenOf(product, "web");
   const mobile = screenOf(product, "mobile");
@@ -83,14 +74,13 @@ export function ProductDeviceStage({
         />
       </div>
 
-      {/* The canvas bleeds past the click target so the pedestal and its
+      {/* The canvas bleeds past the click target so the slab and its
           shadow are never clipped by the button's box. */}
       <div
         className="pointer-events-none absolute -bottom-[8%] -left-[10%] -right-[8%] -top-[12%]"
         aria-hidden
       >
         <DeviceScene
-          variant={variant}
           laptopOpen={hasWeb}
           phoneUp={hasMobile}
           phoneLead={hasMobile && !hasWeb}
