@@ -7,17 +7,45 @@ import {
   validateRequiredText,
   validateYearsExperience,
 } from "@/lib/formValidation";
+import {
+  HONEYPOT_FIELD,
+  STARTED_AT_FIELD,
+  clientIp,
+  isAllowedResume,
+  looksAutomated,
+  rateLimit,
+  verifyTurnstile,
+} from "@/lib/botProtection";
 import { getMailConfig } from "@/lib/mail";
 import { ingestFormRow } from "@/lib/sheetIngest";
 
 const MAX_RESUME_BYTES = 8 * 1024 * 1024; // 8 MB
+const RATE_LIMIT = 3; // applications per IP…
+const RATE_WINDOW_MS = 60 * 60 * 1000; // …per hour
 
 export async function POST(request: Request) {
+  const ip = clientIp(request);
+
   let form: FormData;
   try {
     form = await request.formData();
   } catch {
     return NextResponse.json({ error: "Invalid form submission." }, { status: 400 });
+  }
+
+  // Honeypot / too-fast submissions: answer as if accepted so bots don't learn to adapt.
+  if (looksAutomated(form.get(HONEYPOT_FIELD), form.get(STARTED_AT_FIELD))) {
+    console.warn("[careers] dropped automated submission", ip);
+    return NextResponse.json({ ok: true });
+  }
+
+  const captcha = await verifyTurnstile(form.get("cf-turnstile-response"), ip);
+  if (!captcha.ok) {
+    console.warn("[careers] captcha failed", ip, captcha.reason);
+    return NextResponse.json(
+      { error: "Please complete the verification check and try again." },
+      { status: 400 },
+    );
   }
 
   const required = [
@@ -90,12 +118,28 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Resume exceeds maximum size (8 MB)." }, { status: 413 });
   }
 
+  const buffer = Buffer.from(await resume.arrayBuffer());
+  if (!isAllowedResume(resume.name, buffer)) {
+    return NextResponse.json(
+      { error: "Resume must be a PDF or Word document (.pdf, .doc, .docx)." },
+      { status: 415 },
+    );
+  }
+
+  // Counted only once a submission is otherwise valid, so typo retries don't use up the limit.
+  if (!rateLimit(`careers:${ip}`, RATE_LIMIT, RATE_WINDOW_MS)) {
+    console.warn("[careers] rate limited", ip);
+    return NextResponse.json(
+      { error: "Too many applications from your network. Please try again in an hour." },
+      { status: 429 },
+    );
+  }
+
   const mail = getMailConfig();
   if (!mail.ok) {
     return NextResponse.json({ error: mail.message }, { status: 503 });
   }
 
-  const buffer = Buffer.from(await resume.arrayBuffer());
   const safeName = resume.name.replace(/[^\w.\-()+ ]/g, "_").slice(0, 180) || "resume";
 
   const html = `

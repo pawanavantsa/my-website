@@ -1,7 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FormInlineError } from "@/components/FormInlineError";
+import {
+  TURNSTILE_SITE_KEY,
+  TurnstileWidget,
+  type TurnstileHandle,
+} from "@/components/TurnstileWidget";
 import {
   CAREERS_OTHER_ROLE_ID,
   careerRoleOptions,
@@ -49,6 +54,14 @@ export function CareersForm({
   const [file, setFile] = useState<File | null>(null);
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [error, setError] = useState<string | null>(null);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [honeypot, setHoneypot] = useState("");
+  const startedAt = useRef<number>(0);
+  const turnstileRef = useRef<TurnstileHandle>(null);
+
+  useEffect(() => {
+    startedAt.current = Date.now();
+  }, []);
 
   const selectedRoleId = selectedRoleIdProp ?? selectedRoleIdState;
 
@@ -97,15 +110,28 @@ export function CareersForm({
       setError("Please attach your resume.");
       return;
     }
+    if (!/\.(pdf|docx?)$/i.test(file.name)) {
+      setError("Resume must be a PDF or Word document (.pdf, .doc, .docx).");
+      return;
+    }
+    if (TURNSTILE_SITE_KEY && !captchaToken) {
+      setError("Please wait for the verification check to finish, then submit again.");
+      return;
+    }
 
     setStatus("loading");
     const fd = new FormData();
     Object.entries({ ...values, preferredRole }).forEach(([k, v]) => fd.append(k, v));
     if (file) fd.append("resume", file);
+    fd.append("website", honeypot);
+    fd.append("formStartedAt", String(startedAt.current));
+    if (captchaToken) fd.append("cf-turnstile-response", captchaToken);
 
     try {
       const res = await fetch("/api/careers", { method: "POST", body: fd });
       const data = (await res.json().catch(() => ({}))) as { error?: string };
+      // Turnstile tokens are single-use, so get a fresh one for any next attempt.
+      turnstileRef.current?.reset();
       if (!res.ok) {
         setStatus("error");
         setError(data.error ?? "Something went wrong. Please try again.");
@@ -116,6 +142,7 @@ export function CareersForm({
       setFile(null);
       setFileName(null);
     } catch {
+      turnstileRef.current?.reset();
       setStatus("error");
       setError("Network error. Please try again.");
     }
@@ -283,6 +310,27 @@ export function CareersForm({
           />
         </label>
       </div>
+
+      {/* Honeypot: hidden from people and screen readers; bots that fill every field get dropped. */}
+      <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
+        <label>
+          Website
+          <input
+            type="text"
+            name="website"
+            tabIndex={-1}
+            autoComplete="off"
+            value={honeypot}
+            onChange={(e) => setHoneypot(e.target.value)}
+          />
+        </label>
+      </div>
+
+      <TurnstileWidget
+        ref={turnstileRef}
+        theme={isDark ? "dark" : "auto"}
+        onToken={setCaptchaToken}
+      />
 
       {error ? <FormInlineError message={error} /> : null}
       {status === "success" ? (
