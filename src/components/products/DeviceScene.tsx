@@ -19,7 +19,11 @@ import * as THREE from "three";
  * Units are loosely "decimetres": the laptop is 3.0 wide, the phone 1.5 tall.
  */
 
+/** "plinth" = turned stand under the devices; "floor" = open studio floor. */
+export type StageVariant = "plinth" | "floor";
+
 export type DeviceSceneProps = {
+  variant?: StageVariant;
   /** Laptop lid open with web UI. */
   laptopOpen: boolean;
   /** Phone standing with mobile UI (otherwise laid flat, screen off). */
@@ -210,24 +214,25 @@ function roundedSlab(w: number, h: number, r: number, depth: number, bevel: numb
   return geo;
 }
 
-/** Turned pedestal: flat top, rounded shoulder, slight taper to the foot. */
+/**
+ * Turned plinth: flat top, a small chamfer that catches a thin line of light,
+ * straight walls, and a recessed foot so it reads as floating just off the
+ * ground rather than as a plate.
+ */
 function pedestalGeometry(radius: number, height: number) {
-  const pts: THREE.Vector2[] = [];
-  const shoulder = 0.09;
-  pts.push(new THREE.Vector2(0, 0));
-  pts.push(new THREE.Vector2(radius - shoulder, 0));
-  for (let i = 0; i <= 8; i++) {
-    const a = (i / 8) * (Math.PI / 2);
-    pts.push(
-      new THREE.Vector2(
-        radius - shoulder + Math.sin(a) * shoulder,
-        -shoulder + Math.cos(a) * shoulder,
-      ),
-    );
-  }
-  pts.push(new THREE.Vector2(radius * 0.965, -height));
-  pts.push(new THREE.Vector2(0, -height));
-  const geo = new THREE.LatheGeometry(pts, 96);
+  const c = 0.035;
+  const foot = 0.16;
+  const pts = [
+    new THREE.Vector2(0, 0),
+    new THREE.Vector2(radius - c, 0),
+    new THREE.Vector2(radius, -c),
+    new THREE.Vector2(radius, -height + 0.05),
+    new THREE.Vector2(radius - 0.05, -height),
+    new THREE.Vector2(radius - foot, -height),
+    new THREE.Vector2(radius - foot, -height - 0.06),
+    new THREE.Vector2(0, -height - 0.06),
+  ];
+  const geo = new THREE.LatheGeometry(pts, 128);
   geo.computeVertexNormals();
   return geo;
 }
@@ -287,13 +292,18 @@ function useMaterials() {
       clearcoatRoughness: 0.25,
       envMapIntensity: 1.1,
     });
+    // Kept soft and dim on purpose: a mirror finish picks up the overhead
+    // light card as a hard white rectangle whenever the phone tilts.
     const glass = new THREE.MeshPhysicalMaterial({
       color: "#050608",
-      metalness: 0.2,
-      roughness: 0.06,
-      clearcoat: 1,
-      clearcoatRoughness: 0.04,
-      envMapIntensity: 0.9,
+      metalness: 0.1,
+      roughness: 0.3,
+      clearcoat: 0.3,
+      clearcoatRoughness: 0.35,
+      envMapIntensity: 0.3,
+      polygonOffset: true,
+      polygonOffsetFactor: 1,
+      polygonOffsetUnits: 1,
     });
     const key = new THREE.MeshStandardMaterial({
       color: "#121417",
@@ -313,20 +323,35 @@ function useMaterials() {
       envMapIntensity: 1,
     });
     const pedestal = new THREE.MeshPhysicalMaterial({
-      color: "#0d1016",
-      metalness: 0.35,
-      roughness: 0.55,
-      clearcoat: 0.2,
-      clearcoatRoughness: 0.6,
-      envMapIntensity: 0.45,
+      color: "#0b0e13",
+      metalness: 0.2,
+      roughness: 0.78,
+      envMapIntensity: 0.4,
+    });
+    const pedestalSide = new THREE.MeshPhysicalMaterial({
+      color: "#4b525d",
+      metalness: 0.92,
+      roughness: 0.3,
+      envMapIntensity: 1,
     });
     const lens = new THREE.MeshPhysicalMaterial({
       color: "#07080b",
       metalness: 0.3,
-      roughness: 0.05,
-      clearcoat: 1,
+      roughness: 0.2,
+      clearcoat: 0.4,
+      envMapIntensity: 0.4,
     });
-    return { aluminium, darkAluminium, glass, key, well, trackpad, pedestal, lens };
+    return {
+      aluminium,
+      darkAluminium,
+      glass,
+      key,
+      well,
+      trackpad,
+      pedestal,
+      pedestalSide,
+      lens,
+    };
   }, []);
 }
 
@@ -477,6 +502,7 @@ function Laptop({
         ? ((glow.current.velocity = 0), (glow.current.value = on))
         : step(glow.current, on, 0.14, dt);
     brightness.current = g * dip;
+    sheen.opacity = brightness.current;
   });
 
   const halfD = LAPTOP.depth / 2;
@@ -597,8 +623,8 @@ function Phone({
 }) {
   const group = useRef<THREE.Group>(null);
   const tilt = useRef(spring(up ? 0 : 1));
-  const posX = useRef(spring(lead ? 0.55 : 1.72));
-  const posZ = useRef(spring(lead ? 0.95 : 0.78));
+  const posX = useRef(spring(lead ? 0.55 : 1.64));
+  const posZ = useRef(spring(lead ? 0.95 : 0.74));
   const size = useRef(spring(lead ? 1.28 : 1));
   const glow = useRef(spring(up ? 1 : 0));
   const brightness = useRef(0);
@@ -631,8 +657,8 @@ function Phone({
       reduced ? (s.value = target) : step(s, target, time, dt);
 
     const t = go(tilt.current, up ? 0 : 1, 0.4);
-    const x = go(posX.current, lead ? 0.55 : 1.72, 0.45);
-    const z = go(posZ.current, lead ? 0.95 : 0.78, 0.45);
+    const x = go(posX.current, lead ? 0.55 : 1.64, 0.45);
+    const z = go(posZ.current, lead ? 0.95 : 0.74, 0.45);
     const s = go(size.current, lead ? 1.28 : 1, 0.45);
 
     // Standing: hovers a touch above the plinth with a slow bob.
@@ -662,6 +688,9 @@ function Phone({
       glow.current.velocity = 0;
     }
     brightness.current = go(glow.current, on, 0.14) * dip;
+    // The glass sheen belongs to a lit panel; on a dark one it reads as a
+    // stray white patch.
+    sheen.opacity = brightness.current;
   });
 
   const front = PHONE.depth / 2;
@@ -669,8 +698,8 @@ function Phone({
   return (
     <group ref={group}>
       <mesh geometry={bodyGeo} material={m.darkAluminium} castShadow />
-      <mesh geometry={glassGeo} material={m.glass} position={[0, 0, front + 0.0006]} />
-      <group position={[0, 0, front + 0.0016]}>
+      <mesh geometry={glassGeo} material={m.glass} position={[0, 0, front + 0.002]} />
+      <group position={[0, 0, front + 0.004]}>
         <ScreenSurface
           geometry={screenGeo}
           texture={texture}
@@ -681,13 +710,13 @@ function Phone({
       <mesh
         geometry={screenGeo}
         material={sheen}
-        position={[0, 0, front + 0.0022]}
+        position={[0, 0, front + 0.0052]}
         renderOrder={2}
       />
       <mesh
         geometry={islandGeo}
         material={m.lens}
-        position={[0, PHONE_SCREEN_H / 2 - 0.06, front + 0.0026]}
+        position={[0, PHONE_SCREEN_H / 2 - 0.06, front + 0.0062]}
       />
 
       {/* Back: camera plateau with two lenses */}
@@ -727,30 +756,83 @@ function Phone({
 /* Pedestal                                                                  */
 /* ------------------------------------------------------------------------ */
 
-function Pedestal({ m, reduced }: { m: Materials; reduced: boolean }) {
-  const geo = useMemo(() => pedestalGeometry(2.4, 0.26), []);
-  const ringMat = useMemo(
+/** Soft radial falloff used for the floor glow under the plinth. */
+function useGlowTexture() {
+  return useMemo(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 256;
+    canvas.height = 256;
+    const ctx = canvas.getContext("2d")!;
+    const g = ctx.createRadialGradient(128, 128, 0, 128, 128, 128);
+    g.addColorStop(0, "rgba(255,255,255,1)");
+    g.addColorStop(0.45, "rgba(255,255,255,0.35)");
+    g.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 256, 256);
+    return new THREE.CanvasTexture(canvas);
+  }, []);
+}
+
+const PEDESTAL_RADIUS = 2.1;
+const PEDESTAL_HEIGHT = 0.42;
+
+function Pedestal({
+  m,
+  reduced,
+  variant,
+}: {
+  m: Materials;
+  reduced: boolean;
+  variant: StageVariant;
+}) {
+  const geo = useMemo(
+    () => pedestalGeometry(PEDESTAL_RADIUS, PEDESTAL_HEIGHT),
+    [],
+  );
+  const glowTex = useGlowTexture();
+  const glowMat = useMemo(
     () =>
       new THREE.MeshBasicMaterial({
-        color: new THREE.Color("#7ec8ff"),
+        map: glowTex,
+        color: new THREE.Color("#3f86e6"),
         transparent: true,
-        opacity: 0.5,
+        opacity: 0.32,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
         toneMapped: false,
       }),
-    [],
+    [glowTex],
   );
 
   useFrame((state) => {
     if (reduced) return;
-    ringMat.opacity = 0.26 + Math.sin(state.clock.elapsedTime * 0.9) * 0.08;
+    const base = variant === "plinth" ? 0.28 : 0.5;
+    glowMat.opacity = base + Math.sin(state.clock.elapsedTime * 0.7) * 0.05;
   });
 
   return (
-    <group position={[0.15, PEDESTAL_TOP, 0.1]} scale={[1.12, 1, 0.88]}>
-      <mesh geometry={geo} material={m.pedestal} receiveShadow />
-      {/* Thin light line just under the shoulder. */}
-      <mesh position={[0, -0.1, 0]} rotation={[Math.PI / 2, 0, 0]} material={ringMat}>
-        <torusGeometry args={[2.39, 0.005, 8, 160]} />
+    <group position={[0.15, PEDESTAL_TOP, 0.1]} scale={[1.14, 1, 0.86]}>
+      {variant === "plinth" ? (
+        <>
+          <mesh geometry={geo} material={m.pedestalSide} />
+          {/* Matte top laid over the lathe's cap so it doesn't mirror the scene. */}
+          <mesh
+            position={[0, 0.0015, 0]}
+            rotation={[-Math.PI / 2, 0, 0]}
+            material={m.pedestal}
+          >
+            <circleGeometry args={[PEDESTAL_RADIUS - 0.035, 128]} />
+          </mesh>
+        </>
+      ) : null}
+      {/* Cool light pooling on the ground below the floating plinth. */}
+      <mesh
+        position={[0, variant === "plinth" ? -PEDESTAL_HEIGHT - 0.12 : -0.01, 0]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        material={glowMat}
+        renderOrder={-1}
+      >
+        <planeGeometry args={[PEDESTAL_RADIUS * 3, PEDESTAL_RADIUS * 3]} />
       </mesh>
     </group>
   );
@@ -886,7 +968,7 @@ function Scene(props: DeviceSceneProps) {
 
       {/* Studio reflections built from light cards — no HDRI download. */}
       <Environment resolution={256} frames={1}>
-        <Lightformer form="rect" intensity={2.2} position={[0, 6, 2]} rotation-x={Math.PI / 2} scale={[10, 4, 1]} />
+        <Lightformer form="circle" intensity={1.6} position={[0, 6, 2]} rotation-x={Math.PI / 2} scale={[9, 9, 1]} />
         <Lightformer form="rect" intensity={1.4} color="#cfe2ff" position={[6, 2, 3]} rotation-y={-Math.PI / 2} scale={[6, 2, 1]} />
         <Lightformer form="rect" intensity={0.9} color="#5b9cff" position={[-6, 1.5, -2]} rotation-y={Math.PI / 2} scale={[8, 2.5, 1]} />
         <Lightformer form="ring" intensity={0.5} color="#7ec8ff" position={[0, 2, -7]} scale={4} />
@@ -899,7 +981,7 @@ function Scene(props: DeviceSceneProps) {
         webProxyRef={props.webProxyRef}
         mobileProxyRef={props.mobileProxyRef}
       >
-        <Pedestal m={m} reduced={props.reduced} />
+        <Pedestal m={m} reduced={props.reduced} variant={props.variant ?? "plinth"} />
         <ContactShadows
           position={[0.15, PEDESTAL_TOP + 0.002, 0.1]}
           scale={[5.4, 4.2]}
@@ -963,7 +1045,7 @@ export default function DeviceScene(props: DeviceSceneProps) {
       <Canvas
         frameloop={frozen || !visible ? "never" : "always"}
         dpr={[1, 1.75]}
-        camera={{ fov: 26, near: 0.1, far: 60 }}
+        camera={{ fov: 26, near: 2, far: 40 }}
         gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
         style={{ pointerEvents: "none" }}
       >

@@ -2,7 +2,8 @@
 
 import dynamic from "next/dynamic";
 import { useReducedMotion } from "framer-motion";
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { StageVariant } from "./DeviceScene";
 import type { Product, ProductSlide } from "@/lib/products";
 import { productHasMobile, productHasWeb } from "@/lib/products";
 
@@ -56,6 +57,12 @@ export function ProductDeviceStage({
   const hasMobile = productHasMobile(product);
   const webProxyRef = useRef<HTMLDivElement>(null);
   const mobileProxyRef = useRef<HTMLDivElement>(null);
+  // Preview switch while the stage design is being reviewed: ?stage=floor
+  const [variant, setVariant] = useState<StageVariant>("plinth");
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get("stage");
+    if (q === "floor" || q === "plinth") setVariant(q);
+  }, []);
 
   const web = screenOf(product, "web");
   const mobile = screenOf(product, "mobile");
@@ -81,6 +88,7 @@ export function ProductDeviceStage({
         aria-hidden
       >
         <DeviceScene
+          variant={variant}
           laptopOpen={hasWeb}
           phoneUp={hasMobile}
           phoneLead={hasMobile && !hasWeb}
