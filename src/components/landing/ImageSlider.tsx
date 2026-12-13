@@ -6,8 +6,8 @@ import { unsplash } from "@/lib/media";
 
 const images = [
   { src: unsplash.heroCollaboration, alt: "Team collaboration" },
-  { src: unsplash.aiNeural, alt: "AI technology" },
-  { src: unsplash.cloudServer, alt: "Cloud infrastructure" },
+  { src: unsplash.analyticsLaptop, alt: "Performance analytics on a laptop" },
+  { src: unsplash.engineerCoding, alt: "Engineer writing code" },
   { src: unsplash.codingDesk, alt: "Software development" },
   { src: unsplash.dataAbstract, alt: "Data visualization" },
   { src: unsplash.teamMeeting, alt: "Workshop session" },

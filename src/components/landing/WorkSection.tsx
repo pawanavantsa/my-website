@@ -26,7 +26,7 @@ const services = [
     title: "AI & Product Development",
     description:
       "Design and launch AI-powered SaaS platforms, copilots, and automation products that drive measurable outcomes. From discovery and architecture through production rollout, we help teams ship faster—with guardrails, observability, and clear ownership.",
-    image: unsplash.aiNeural,
+    image: unsplash.whiteboardSession,
     groups: [
       ["AI copilots", "Workflow automation", "SaaS acceleration"],
       ["Product strategy", "MVP to scale", "Analytics"],
@@ -37,7 +37,7 @@ const services = [
     title: "Software & IT Services",
     description:
       "Modernize enterprise systems with secure, scalable engineering across cloud, data, integration, and operations. We refactor legacy stacks, harden integrations, and keep platforms reliable as usage, compliance, and release cadence intensify.",
-    image: unsplash.cloudServer,
+    image: unsplash.serverAisle,
     groups: [
       ["Cloud-native", "API integration", "Reliability"],
       ["Security", "DevOps", "Observability"],
@@ -48,7 +48,7 @@ const services = [
     title: "Staff Augmentation",
     description:
       "Embed vetted talent and delivery pods to close skill gaps, speed execution, and build long-term capability. Engineers, architects, and delivery leads plug into your rituals and tools—scaling capacity up or down without losing context or quality.",
-    image: unsplash.heroCollaboration,
+    image: unsplash.embeddedTeam,
     groups: [] as string[][],
   },
 ];
