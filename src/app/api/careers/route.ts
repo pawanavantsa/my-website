@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import {
   validateEmail,
   validateLinkedIn,
@@ -16,12 +16,32 @@ import {
   rateLimit,
   verifyTurnstile,
 } from "@/lib/botProtection";
+import { CAREERS_SOURCE_OTHER, careerSourceOptions } from "@/lib/careers-jobs";
+import { verifyGoogleEmail } from "@/lib/googleIdentity";
 import { getMailConfig } from "@/lib/mail";
 import { ingestFormRow } from "@/lib/sheetIngest";
 
 const MAX_RESUME_BYTES = 8 * 1024 * 1024; // 8 MB
 const RATE_LIMIT = 3; // applications per IP…
 const RATE_WINDOW_MS = 60 * 60 * 1000; // …per hour
+
+/**
+ * Applications already emailed, by submission id, kept for a day. A retry of the same application
+ * (double click, or a resubmit after a slow response) is answered "ok" without a second email.
+ * Per instance only; Resend's idempotency key below covers retries that land on another instance.
+ */
+const SEEN_TTL_MS = 24 * 60 * 60 * 1000;
+const seenSubmissions = new Map<string, number>();
+
+function alreadySeen(id: string, now = Date.now()): boolean {
+  for (const [k, t] of seenSubmissions) {
+    if (now - t > SEEN_TTL_MS) seenSubmissions.delete(k);
+    else break; // Map keeps insertion order, so the rest are newer.
+  }
+  return seenSubmissions.has(id);
+}
+
+const SOURCES = new Set<string>(careerSourceOptions);
 
 export async function POST(request: Request) {
   const ip = clientIp(request);
@@ -39,6 +59,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true });
   }
 
+  const rawId = form.get("submissionId");
+  const submissionId =
+    typeof rawId === "string" && /^[A-Za-z0-9-]{8,64}$/.test(rawId) ? rawId : crypto.randomUUID();
+  if (alreadySeen(submissionId)) {
+    return NextResponse.json({ ok: true });
+  }
+
   const captcha = await verifyTurnstile(form.get("cf-turnstile-response"), ip);
   if (!captcha.ok) {
     console.warn("[careers] captcha failed", ip, captcha.reason);
@@ -48,19 +75,27 @@ export async function POST(request: Request) {
     );
   }
 
+  // Applicants signed in with Google skip the work-history fields (quick apply). That only
+  // counts when Google confirms the token and its email matches the one submitted.
+  const submittedEmail = typeof form.get("email") === "string" ? (form.get("email") as string).trim() : "";
+  const googleEmail = await verifyGoogleEmail(form.get("googleCredential"));
+  const googleVerified = googleEmail !== null && googleEmail === submittedEmail.toLowerCase();
+
+  const workFields = ["employer", "jobTitle", "specialization", "yearsExperience"] as const;
   const required = [
     "fullName",
     "email",
     "phone",
-    "employer",
-    "jobTitle",
-    "specialization",
-    "yearsExperience",
+    ...(googleVerified ? [] : workFields),
     "preferredRole",
     "linkedin",
-  ] as const;
+  ];
 
   const fields: Record<string, string> = {};
+  for (const key of workFields) {
+    const val = form.get(key);
+    fields[key] = typeof val === "string" ? val.trim().slice(0, 200) : "";
+  }
   for (const key of required) {
     const val = form.get(key);
     if (typeof val !== "string" || !val.trim()) {
@@ -82,17 +117,19 @@ export async function POST(request: Request) {
   const errPhone = validatePhone(fields.phone);
   if (errPhone) return NextResponse.json({ error: errPhone }, { status: 400 });
 
-  const errEmployer = validateRequiredText(fields.employer, "Employer / organization", 2, 200);
-  if (errEmployer) return NextResponse.json({ error: errEmployer }, { status: 400 });
+  if (!googleVerified) {
+    const errEmployer = validateRequiredText(fields.employer, "Employer / organization", 2, 200);
+    if (errEmployer) return NextResponse.json({ error: errEmployer }, { status: 400 });
 
-  const errJob = validateRequiredText(fields.jobTitle, "Job title", 2, 120);
-  if (errJob) return NextResponse.json({ error: errJob }, { status: 400 });
+    const errJob = validateRequiredText(fields.jobTitle, "Job title", 2, 120);
+    if (errJob) return NextResponse.json({ error: errJob }, { status: 400 });
 
-  const errSpec = validateRequiredText(fields.specialization, "Specialization", 2, 200);
-  if (errSpec) return NextResponse.json({ error: errSpec }, { status: 400 });
+    const errSpec = validateRequiredText(fields.specialization, "Specialization", 2, 200);
+    if (errSpec) return NextResponse.json({ error: errSpec }, { status: 400 });
 
-  const errYears = validateYearsExperience(fields.yearsExperience);
-  if (errYears) return NextResponse.json({ error: errYears }, { status: 400 });
+    const errYears = validateYearsExperience(fields.yearsExperience);
+    if (errYears) return NextResponse.json({ error: errYears }, { status: 400 });
+  }
 
   const errRole = validateRequiredText(fields.preferredRole, "Preferred role", 2, 120);
   if (errRole) return NextResponse.json({ error: errRole }, { status: 400 });
@@ -102,6 +139,19 @@ export async function POST(request: Request) {
 
   const errPf = validateOptionalUrl(portfolio, "Portfolio / GitHub");
   if (errPf) return NextResponse.json({ error: errPf }, { status: 400 });
+
+  const heardFromRaw = typeof form.get("heardFrom") === "string" ? (form.get("heardFrom") as string).trim() : "";
+  if (!SOURCES.has(heardFromRaw)) {
+    return NextResponse.json({ error: "Please tell us how you found this job." }, { status: 400 });
+  }
+  let heardFrom = heardFromRaw;
+  if (heardFromRaw === CAREERS_SOURCE_OTHER) {
+    const other =
+      typeof form.get("heardFromOther") === "string" ? (form.get("heardFromOther") as string).trim() : "";
+    const errOther = validateRequiredText(other, "Where you found this job", 2, 120);
+    if (errOther) return NextResponse.json({ error: errOther }, { status: 400 });
+    heardFrom = `Other: ${other}`;
+  }
 
   if (message.length > 4000) {
     return NextResponse.json({ error: "Notes must be at most 4000 characters." }, { status: 400 });
@@ -147,13 +197,15 @@ export async function POST(request: Request) {
     <p><strong>Name:</strong> ${escapeHtml(fields.fullName)}</p>
     <p><strong>Email:</strong> ${escapeHtml(fields.email)}</p>
     <p><strong>Phone:</strong> ${escapeHtml(fields.phone)}</p>
-    <p><strong>Current employer:</strong> ${escapeHtml(fields.employer)}</p>
-    <p><strong>Current title:</strong> ${escapeHtml(fields.jobTitle)}</p>
-    <p><strong>Specialization:</strong> ${escapeHtml(fields.specialization)}</p>
-    <p><strong>Years of experience:</strong> ${escapeHtml(fields.yearsExperience)}</p>
+    <p><strong>Current employer:</strong> ${fields.employer ? escapeHtml(fields.employer) : "—"}</p>
+    <p><strong>Current title:</strong> ${fields.jobTitle ? escapeHtml(fields.jobTitle) : "—"}</p>
+    <p><strong>Specialization:</strong> ${fields.specialization ? escapeHtml(fields.specialization) : "—"}</p>
+    <p><strong>Years of experience:</strong> ${fields.yearsExperience ? escapeHtml(fields.yearsExperience) : "—"}</p>
     <p><strong>Preferred role:</strong> ${escapeHtml(fields.preferredRole)}</p>
     <p><strong>LinkedIn:</strong> ${escapeHtml(fields.linkedin)}</p>
     <p><strong>Portfolio / GitHub:</strong> ${portfolio ? escapeHtml(portfolio) : "—"}</p>
+    <p><strong>How they found this job:</strong> ${escapeHtml(heardFrom)}</p>
+    <p><strong>Email confirmed with Google:</strong> ${googleVerified ? "Yes (quick apply: work details not asked)" : "No"}</p>
     ${
       message
         ? `<p><strong>Notes:</strong></p><pre style="white-space:pre-wrap;font-family:inherit">${escapeHtml(message)}</pre>`
@@ -161,14 +213,19 @@ export async function POST(request: Request) {
     }
   `;
 
-  const { error } = await mail.resend.emails.send({
-    from: mail.from,
-    to: mail.to,
-    replyTo: fields.email,
-    subject: `[Xeroura website] Careers: ${fields.fullName} — ${fields.preferredRole}`,
-    html,
-    attachments: [{ filename: safeName, content: buffer }],
-  });
+  // Resend ignores a repeat of the same idempotency key for 24 hours, so a retried
+  // application never produces a second email.
+  const { error } = await mail.resend.emails.send(
+    {
+      from: mail.from,
+      to: mail.to,
+      replyTo: fields.email,
+      subject: `[Xeroura website] Careers: ${fields.fullName} — ${fields.preferredRole}`,
+      html,
+      attachments: [{ filename: safeName, content: buffer }],
+    },
+    { idempotencyKey: `careers-${submissionId}` },
+  );
 
   if (error) {
     return NextResponse.json(
@@ -177,8 +234,12 @@ export async function POST(request: Request) {
     );
   }
 
+  seenSubmissions.set(submissionId, Date.now());
+
+  // Write the sheet row after the response is sent. The Apps Script call can take several
+  // seconds; waiting on it made slow submissions time out and get resubmitted as duplicates.
   const submittedAt = new Date().toISOString();
-  await ingestFormRow({
+  after(() => ingestFormRow({
     form: "careers",
     submittedAt,
     fullName: fields.fullName,
@@ -193,7 +254,10 @@ export async function POST(request: Request) {
     portfolio,
     message,
     resumeFileName: safeName,
-  });
+    heardFrom,
+    googleVerified: googleVerified ? "yes" : "no",
+    submissionId,
+  }));
 
   return NextResponse.json({ ok: true });
 }

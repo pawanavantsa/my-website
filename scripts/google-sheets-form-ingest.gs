@@ -42,6 +42,9 @@ function doPost(e) {
         "portfolio",
         "notes",
         "resumeFileName",
+        "heardFrom",
+        "googleVerified",
+        "submissionId",
       ]);
     }
 
@@ -65,24 +68,37 @@ function doPost(e) {
         "",
       ]);
     } else if (body.form === "careers") {
-      sh.appendRow([
-        body.submittedAt || "",
-        "careers",
-        body.fullName || "",
-        body.email || "",
-        "",
-        "",
-        body.phone || "",
-        body.employer || "",
-        body.jobTitle || "",
-        body.specialization || "",
-        body.yearsExperience || "",
-        body.preferredRole || "",
-        body.linkedin || "",
-        body.portfolio || "",
-        body.message || "",
-        body.resumeFileName || "",
-      ]);
+      // Skip a repeat of an application that is already in the sheet.
+      var lock = LockService.getScriptLock();
+      lock.waitLock(10000);
+      try {
+        if (body.submissionId && hasSubmission(sh, body.submissionId)) {
+          return jsonOut({ ok: true, duplicate: true });
+        }
+        sh.appendRow([
+          body.submittedAt || "",
+          "careers",
+          body.fullName || "",
+          body.email || "",
+          "",
+          "",
+          body.phone || "",
+          body.employer || "",
+          body.jobTitle || "",
+          body.specialization || "",
+          body.yearsExperience || "",
+          body.preferredRole || "",
+          body.linkedin || "",
+          body.portfolio || "",
+          body.message || "",
+          body.resumeFileName || "",
+          body.heardFrom || "",
+          body.googleVerified || "",
+          body.submissionId || "",
+        ]);
+      } finally {
+        lock.releaseLock();
+      }
     } else {
       return jsonOut({ ok: false, error: "unknown form" });
     }
@@ -91,6 +107,18 @@ function doPost(e) {
   } catch (err) {
     return jsonOut({ ok: false, error: String(err) });
   }
+}
+
+/** True if one of the last 200 rows has this submission id in column 19 (submissionId). */
+function hasSubmission(sh, id) {
+  var last = sh.getLastRow();
+  if (last < 2) return false;
+  var start = Math.max(2, last - 199);
+  var ids = sh.getRange(start, 19, last - start + 1, 1).getValues();
+  for (var i = 0; i < ids.length; i++) {
+    if (ids[i][0] === id) return true;
+  }
+  return false;
 }
 
 function jsonOut(obj) {
