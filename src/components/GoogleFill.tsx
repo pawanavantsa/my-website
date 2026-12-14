@@ -138,7 +138,14 @@ export function GoogleFill({ theme = "default", onProfile }: Props) {
             : "Kidding. Sign in with Google and it's just three fields."}
         </p>
       </div>
-      <div ref={slot} className="min-h-[44px] shrink-0 sm:w-[240px]" aria-busy={state === "loading"} />
+      {/* Google's button is an iframe with a light colour scheme. On this dark site the browser paints
+          a white backdrop behind a mismatched iframe, so give its container a light scheme too. */}
+      <div
+        ref={slot}
+        className="min-h-[44px] shrink-0 overflow-hidden rounded-full sm:w-[240px]"
+        style={{ colorScheme: "light" }}
+        aria-busy={state === "loading"}
+      />
     </div>
   );
 }
