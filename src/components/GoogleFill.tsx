@@ -134,7 +134,7 @@ export function GoogleFill({ theme = "default", onProfile }: Props) {
         </p>
         <p className={`mt-0.5 text-xs ${isDark ? "text-white/40" : "text-slate-500 dark:text-slate-400"}`}>
           {filledAs
-            ? "Only 3 things left: phone, CV and LinkedIn."
+            ? "Only 3 things left."
             : "Kidding. Sign in with Google and it's just three fields."}
         </p>
       </div>
