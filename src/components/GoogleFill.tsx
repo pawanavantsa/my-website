@@ -130,12 +130,12 @@ export function GoogleFill({ theme = "default", onProfile }: Props) {
     >
       <div>
         <p className={`text-sm font-semibold ${isDark ? "text-white/80" : "text-slate-800 dark:text-slate-100"}`}>
-          {filledAs ? "Phew, that was quick." : "OMG, such a big form! 😮"}
+          {filledAs ? "See? Told you." : "OMG, such a big form!"}
         </p>
         <p className={`mt-0.5 text-xs ${isDark ? "text-white/40" : "text-slate-500 dark:text-slate-400"}`}>
           {filledAs
-            ? `You're in as ${filledAs}. Just your phone, CV and LinkedIn left.`
-            : "Sign in with Google and we'll only need your phone, CV and LinkedIn."}
+            ? "Only 3 things left: phone, CV and LinkedIn."
+            : "Kidding. Sign in with Google and it's just three fields."}
         </p>
       </div>
       <div ref={slot} className="min-h-[44px] shrink-0 sm:w-[240px]" aria-busy={state === "loading"} />
