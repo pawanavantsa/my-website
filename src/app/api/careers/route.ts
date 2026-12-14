@@ -75,19 +75,27 @@ export async function POST(request: Request) {
     );
   }
 
+  // Applicants signed in with Google skip the work-history fields (quick apply). That only
+  // counts when Google confirms the token and its email matches the one submitted.
+  const submittedEmail = typeof form.get("email") === "string" ? (form.get("email") as string).trim() : "";
+  const googleEmail = await verifyGoogleEmail(form.get("googleCredential"));
+  const googleVerified = googleEmail !== null && googleEmail === submittedEmail.toLowerCase();
+
+  const workFields = ["employer", "jobTitle", "specialization", "yearsExperience"] as const;
   const required = [
     "fullName",
     "email",
     "phone",
-    "employer",
-    "jobTitle",
-    "specialization",
-    "yearsExperience",
+    ...(googleVerified ? [] : workFields),
     "preferredRole",
     "linkedin",
-  ] as const;
+  ];
 
   const fields: Record<string, string> = {};
+  for (const key of workFields) {
+    const val = form.get(key);
+    fields[key] = typeof val === "string" ? val.trim().slice(0, 200) : "";
+  }
   for (const key of required) {
     const val = form.get(key);
     if (typeof val !== "string" || !val.trim()) {
@@ -109,17 +117,19 @@ export async function POST(request: Request) {
   const errPhone = validatePhone(fields.phone);
   if (errPhone) return NextResponse.json({ error: errPhone }, { status: 400 });
 
-  const errEmployer = validateRequiredText(fields.employer, "Employer / organization", 2, 200);
-  if (errEmployer) return NextResponse.json({ error: errEmployer }, { status: 400 });
+  if (!googleVerified) {
+    const errEmployer = validateRequiredText(fields.employer, "Employer / organization", 2, 200);
+    if (errEmployer) return NextResponse.json({ error: errEmployer }, { status: 400 });
 
-  const errJob = validateRequiredText(fields.jobTitle, "Job title", 2, 120);
-  if (errJob) return NextResponse.json({ error: errJob }, { status: 400 });
+    const errJob = validateRequiredText(fields.jobTitle, "Job title", 2, 120);
+    if (errJob) return NextResponse.json({ error: errJob }, { status: 400 });
 
-  const errSpec = validateRequiredText(fields.specialization, "Specialization", 2, 200);
-  if (errSpec) return NextResponse.json({ error: errSpec }, { status: 400 });
+    const errSpec = validateRequiredText(fields.specialization, "Specialization", 2, 200);
+    if (errSpec) return NextResponse.json({ error: errSpec }, { status: 400 });
 
-  const errYears = validateYearsExperience(fields.yearsExperience);
-  if (errYears) return NextResponse.json({ error: errYears }, { status: 400 });
+    const errYears = validateYearsExperience(fields.yearsExperience);
+    if (errYears) return NextResponse.json({ error: errYears }, { status: 400 });
+  }
 
   const errRole = validateRequiredText(fields.preferredRole, "Preferred role", 2, 120);
   if (errRole) return NextResponse.json({ error: errRole }, { status: 400 });
@@ -175,9 +185,6 @@ export async function POST(request: Request) {
     );
   }
 
-  const googleEmail = await verifyGoogleEmail(form.get("googleCredential"));
-  const googleVerified = googleEmail !== null && googleEmail === fields.email.toLowerCase();
-
   const mail = getMailConfig();
   if (!mail.ok) {
     return NextResponse.json({ error: mail.message }, { status: 503 });
@@ -190,15 +197,15 @@ export async function POST(request: Request) {
     <p><strong>Name:</strong> ${escapeHtml(fields.fullName)}</p>
     <p><strong>Email:</strong> ${escapeHtml(fields.email)}</p>
     <p><strong>Phone:</strong> ${escapeHtml(fields.phone)}</p>
-    <p><strong>Current employer:</strong> ${escapeHtml(fields.employer)}</p>
-    <p><strong>Current title:</strong> ${escapeHtml(fields.jobTitle)}</p>
-    <p><strong>Specialization:</strong> ${escapeHtml(fields.specialization)}</p>
-    <p><strong>Years of experience:</strong> ${escapeHtml(fields.yearsExperience)}</p>
+    <p><strong>Current employer:</strong> ${fields.employer ? escapeHtml(fields.employer) : "—"}</p>
+    <p><strong>Current title:</strong> ${fields.jobTitle ? escapeHtml(fields.jobTitle) : "—"}</p>
+    <p><strong>Specialization:</strong> ${fields.specialization ? escapeHtml(fields.specialization) : "—"}</p>
+    <p><strong>Years of experience:</strong> ${fields.yearsExperience ? escapeHtml(fields.yearsExperience) : "—"}</p>
     <p><strong>Preferred role:</strong> ${escapeHtml(fields.preferredRole)}</p>
     <p><strong>LinkedIn:</strong> ${escapeHtml(fields.linkedin)}</p>
     <p><strong>Portfolio / GitHub:</strong> ${portfolio ? escapeHtml(portfolio) : "—"}</p>
     <p><strong>How they found this job:</strong> ${escapeHtml(heardFrom)}</p>
-    <p><strong>Email confirmed with Google:</strong> ${googleVerified ? "Yes" : "No"}</p>
+    <p><strong>Email confirmed with Google:</strong> ${googleVerified ? "Yes (quick apply: work details not asked)" : "No"}</p>
     ${
       message
         ? `<p><strong>Notes:</strong></p><pre style="white-space:pre-wrap;font-family:inherit">${escapeHtml(message)}</pre>`

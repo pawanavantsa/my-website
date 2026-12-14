@@ -70,6 +70,9 @@ export function CareersForm({
   const startedAt = useRef<number>(0);
   const turnstileRef = useRef<TurnstileHandle>(null);
   const [googleCredential, setGoogleCredential] = useState<string | null>(null);
+  const [googleEmail, setGoogleEmail] = useState<string | null>(null);
+  // Signed in with Google: only phone, resume and LinkedIn are still asked for.
+  const quickApply = googleCredential !== null;
   // One id per application: retries of the same application reuse it so the server can drop
   // duplicates; it changes only after a successful submit.
   const submissionId = useRef<string>("");
@@ -88,6 +91,7 @@ export function CareersForm({
       email: profile.email,
     }));
     setGoogleCredential(profile.credential);
+    setGoogleEmail(profile.email.toLowerCase());
     setError(null);
   }
 
@@ -102,6 +106,11 @@ export function CareersForm({
 
   function update<K extends keyof typeof initial>(key: K, value: (typeof initial)[K]) {
     setValues((v) => ({ ...v, [key]: value }));
+    // Changing the email away from the Google one drops the Google sign-in, so the full form returns.
+    if (key === "email" && googleEmail && value.trim().toLowerCase() !== googleEmail) {
+      setGoogleCredential(null);
+      setGoogleEmail(null);
+    }
   }
 
   async function onSubmit(e: React.FormEvent) {
@@ -116,10 +125,14 @@ export function CareersForm({
       validateRequiredText(values.fullName, "Full name", 2, 120),
       validateEmail(values.email),
       validatePhone(values.phone),
-      validateRequiredText(values.employer, "Employer / organization", 2, 200),
-      validateRequiredText(values.jobTitle, "Job title", 2, 120),
-      validateRequiredText(values.specialization, "Specialization", 2, 200),
-      validateYearsExperience(values.yearsExperience),
+      ...(quickApply
+        ? []
+        : [
+            validateRequiredText(values.employer, "Employer / organization", 2, 200),
+            validateRequiredText(values.jobTitle, "Job title", 2, 120),
+            validateRequiredText(values.specialization, "Specialization", 2, 200),
+            validateYearsExperience(values.yearsExperience),
+          ]),
       selectedRoleId === CAREERS_OTHER_ROLE_ID
         ? validateRequiredText(values.customRole, "Desired role", 2, 120)
         : null,
@@ -176,6 +189,7 @@ export function CareersForm({
       setStatus("success");
       submissionId.current = newSubmissionId();
       setGoogleCredential(null);
+      setGoogleEmail(null);
       setValues(initial);
       setFile(null);
       setFileName(null);
@@ -254,7 +268,7 @@ export function CareersForm({
             autoComplete="email"
           />
         </label>
-        <label className={labelClass}>
+        <label className={quickApply ? `${labelClass} sm:col-span-2` : labelClass}>
           Phone *
           <input
             className={inputClass}
@@ -264,43 +278,47 @@ export function CareersForm({
             autoComplete="tel"
           />
         </label>
-        <label className={labelClass}>
-          Current employer / organization *
-          <input
-            className={inputClass}
-            value={values.employer}
-            onChange={(e) => update("employer", e.target.value)}
-            name="employer"
-          />
-        </label>
-        <label className={labelClass}>
-          Current job title *
-          <input
-            className={inputClass}
-            value={values.jobTitle}
-            onChange={(e) => update("jobTitle", e.target.value)}
-            name="jobTitle"
-          />
-        </label>
-        <label className={labelClass}>
-          Specialization / skill set *
-          <input
-            className={inputClass}
-            value={values.specialization}
-            onChange={(e) => update("specialization", e.target.value)}
-            name="specialization"
-          />
-        </label>
-        <label className={labelClass}>
-          Years of experience *
-          <input
-            className={inputClass}
-            value={values.yearsExperience}
-            onChange={(e) => update("yearsExperience", e.target.value)}
-            name="yearsExperience"
-            placeholder="e.g. 4"
-          />
-        </label>
+        {quickApply ? null : (
+          <>
+            <label className={labelClass}>
+              Current employer / organization *
+              <input
+                className={inputClass}
+                value={values.employer}
+                onChange={(e) => update("employer", e.target.value)}
+                name="employer"
+              />
+            </label>
+            <label className={labelClass}>
+              Current job title *
+              <input
+                className={inputClass}
+                value={values.jobTitle}
+                onChange={(e) => update("jobTitle", e.target.value)}
+                name="jobTitle"
+              />
+            </label>
+            <label className={labelClass}>
+              Specialization / skill set *
+              <input
+                className={inputClass}
+                value={values.specialization}
+                onChange={(e) => update("specialization", e.target.value)}
+                name="specialization"
+              />
+            </label>
+            <label className={labelClass}>
+              Years of experience *
+              <input
+                className={inputClass}
+                value={values.yearsExperience}
+                onChange={(e) => update("yearsExperience", e.target.value)}
+                name="yearsExperience"
+                placeholder="e.g. 4"
+              />
+            </label>
+          </>
+        )}
         <label className={`${labelClass} sm:col-span-2`}>
           Upload resume (PDF / DOC) *
           <input
