@@ -15,7 +15,7 @@ const productsCard = {
   description:
     "Xeroura ships a growing portfolio of production-ready AI platforms and copilots. From customer service and employee assist to document intelligence and workflow automation, each product is built to deploy quickly, integrate with your stack, and prove value in live environments.",
   groups: [
-    ["inQ", "Xeroura CS", "LiveBot", "FocusMate", "ReachAI"],
+    ["inQ", "Xeroura CS", "Xeroura CRM", "LiveBot", "simplyC", "ReachAI"],
     ["Xeroura AI", "Xeroura Flow", "Xeroura Insight", "Xeroura Voice", "Xeroura Guard"],
   ],
 };

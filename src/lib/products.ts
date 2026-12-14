@@ -116,27 +116,54 @@ export const products: Product[] = [
     ],
   },
   {
-    slug: "focusmate",
-    name: "FocusMate",
-    tag: "Mobile focus companion for deep work",
+    slug: "simplyc",
+    name: "simplyC",
+    tag: "AI camera assistant that answers on WhatsApp",
     overview:
-      "FocusMate helps people protect attention on the go — timed focus sessions, gentle nudges, and a calm mobile ritual that keeps priorities clear without another desktop distraction.",
+      "simplyC turns the cameras you already have into an assistant. It watches phones and network cameras on your computer, describes what happens, and answers questions or sends alerts on WhatsApp. Pictures and the vision model stay on your machine.",
     features: [
-      "Session timers & focus modes",
-      "Smart break reminders",
-      "Priority queue for the day",
-      "Distraction blocking cues",
-      "Streaks & gentle accountability",
-      "Works entirely on mobile",
+      "Use a phone or a network camera, up to four",
+      "Motion described in plain words",
+      "Ask what the cameras see on WhatsApp",
+      "WhatsApp alerts by strictness and time of day",
+      "Last day of recordings kept on the computer",
+      "On-device vision model, or your own cloud model",
     ],
-    accent: "from-violet-500 to-fuchsia-400",
-    platforms: "mobile",
-    mobileScreen: slide(
-      "/products/focusmate/mobile.jpg",
-      "FocusMate — deep focus home",
+    accent: "from-emerald-400 to-teal-500",
+    platforms: "web",
+    webScreen: slide(
+      "/products/simplyc/web.jpg",
+      "simplyC — WhatsApp alert settings",
     ),
     hoverSlides: [
-      slide("/products/focusmate/mobile.jpg", "FocusMate — deep focus home"),
+      slide("/products/simplyc/web.jpg", "simplyC — WhatsApp alert settings"),
+    ],
+  },
+  {
+    slug: "xeroura-crm",
+    name: "Xeroura CRM",
+    tag: "WhatsApp-first CRM for appointment businesses",
+    overview:
+      "Xeroura CRM runs the day for salons, clinics, studios and service shops. One shared WhatsApp inbox, a live customer flow board, bookings, contacts, broadcasts, and reminders that confirm appointments on their own.",
+    features: [
+      "Shared WhatsApp inbox for the team",
+      "Live customer flow from booking to done",
+      "Schedule & booking management",
+      "Reminders that confirm or reschedule",
+      "Broadcasts & approved message templates",
+      "Contacts with consent tracking & reports",
+    ],
+    accent: "from-violet-500 to-brand-primary",
+    platforms: "web",
+    webScreen: slide(
+      "/products/xeroura-crm/web.jpg",
+      "Xeroura CRM — today's customer flow and WhatsApp inbox",
+    ),
+    hoverSlides: [
+      slide(
+        "/products/xeroura-crm/web.jpg",
+        "Xeroura CRM — today's customer flow and WhatsApp inbox",
+      ),
     ],
   },
   {
@@ -311,8 +338,9 @@ export const products: Product[] = [
 export const featuredProductNames = [
   "inQ",
   "Xeroura CS",
+  "Xeroura CRM",
   "LiveBot",
-  "FocusMate",
+  "simplyC",
   "ReachAI",
 ] as const;
 

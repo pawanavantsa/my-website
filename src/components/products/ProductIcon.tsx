@@ -55,11 +55,19 @@ export function ProductIcon({ slug, className = "h-10 w-10" }: ProductIconProps)
           <path d="M18 22l10-6M18 26l10 6" {...stroke} />
         </svg>
       );
-    case "focusmate":
+    case "simplyc":
       return (
         <svg viewBox="0 0 48 48" className={shared} fill="none" aria-hidden>
-          <circle cx="24" cy="24" r="14" {...stroke} className="text-brand-accent" />
-          <path d="M24 16v9l6 4" {...stroke} />
+          <path d="M34 14a14 14 0 1 0 0 20" {...stroke} />
+          <circle cx="30" cy="24" r="4" {...stroke} className="text-brand-accent" />
+        </svg>
+      );
+    case "xeroura-crm":
+      return (
+        <svg viewBox="0 0 48 48" className={shared} fill="none" aria-hidden>
+          <path d="M10 34V14a4 4 0 0 1 4-4h20a4 4 0 0 1 4 4v14a4 4 0 0 1-4 4H16l-6 4z" {...stroke} />
+          <circle cx="20" cy="21" r="3" {...stroke} className="text-brand-accent" />
+          <path d="M26 19h6M26 24h4" {...stroke} className="text-brand-accent" />
         </svg>
       );
     case "reachai":
