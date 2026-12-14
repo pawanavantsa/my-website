@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { validateEmail, validateRequiredText } from "@/lib/formValidation";
 import { getMailConfig } from "@/lib/mail";
 import { ingestFormRow } from "@/lib/sheetIngest";
@@ -67,14 +67,15 @@ export async function POST(request: Request) {
   }
 
   const submittedAt = new Date().toISOString();
-  await ingestFormRow({
+  // Don't hold the response on the slow Apps Script call (see careers route).
+  after(() => ingestFormRow({
     form: "contact",
     submittedAt,
     name,
     email,
     company: companyRaw,
     message,
-  });
+  }));
 
   return NextResponse.json({ ok: true });
 }

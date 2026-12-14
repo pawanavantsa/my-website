@@ -150,3 +150,19 @@ export function roleLabelForApplication(roleId: string, customRole?: string) {
   }
   return getCareerJob(roleId)?.title ?? roleId;
 }
+
+/** Options for "How did you find this job?" on the careers form. */
+export const CAREERS_SOURCE_OTHER = "Other";
+export const careerSourceOptions = [
+  "LinkedIn",
+  "Naukri",
+  "Indeed",
+  "Internshala",
+  "Google search",
+  "Instagram / Facebook",
+  "WhatsApp / Telegram group",
+  "Friend or referral",
+  "Xeroura website",
+  "College / placement cell",
+  CAREERS_SOURCE_OTHER,
+] as const;

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { FormInlineError } from "@/components/FormInlineError";
+import { GoogleFill, type GoogleProfile } from "@/components/GoogleFill";
 import {
   TURNSTILE_SITE_KEY,
   TurnstileWidget,
@@ -9,6 +10,8 @@ import {
 } from "@/components/TurnstileWidget";
 import {
   CAREERS_OTHER_ROLE_ID,
+  CAREERS_SOURCE_OTHER,
+  careerSourceOptions,
   careerRoleOptions,
   roleLabelForApplication,
 } from "@/lib/careers-jobs";
@@ -34,7 +37,15 @@ const initial = {
   linkedin: "",
   portfolio: "",
   message: "",
+  heardFrom: "",
+  heardFromOther: "",
 };
+
+function newSubmissionId() {
+  return typeof crypto !== "undefined" && "randomUUID" in crypto
+    ? crypto.randomUUID()
+    : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+}
 
 type CareersFormProps = {
   theme?: "default" | "dark";
@@ -58,10 +69,27 @@ export function CareersForm({
   const [honeypot, setHoneypot] = useState("");
   const startedAt = useRef<number>(0);
   const turnstileRef = useRef<TurnstileHandle>(null);
+  const [googleCredential, setGoogleCredential] = useState<string | null>(null);
+  // One id per application: retries of the same application reuse it so the server can drop
+  // duplicates; it changes only after a successful submit.
+  const submissionId = useRef<string>("");
+  // Synchronous guard: blocks a second submit fired before React re-renders the disabled button.
+  const submitting = useRef(false);
 
   useEffect(() => {
     startedAt.current = Date.now();
+    submissionId.current = newSubmissionId();
   }, []);
+
+  function applyGoogleProfile(profile: GoogleProfile) {
+    setValues((v) => ({
+      ...v,
+      fullName: profile.name || v.fullName,
+      email: profile.email,
+    }));
+    setGoogleCredential(profile.credential);
+    setError(null);
+  }
 
   const selectedRoleId = selectedRoleIdProp ?? selectedRoleIdState;
 
@@ -78,6 +106,7 @@ export function CareersForm({
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (submitting.current) return;
     setError(null);
     setStatus("idle");
 
@@ -96,6 +125,10 @@ export function CareersForm({
         : null,
       validateLinkedIn(values.linkedin),
       validateOptionalUrl(values.portfolio, "Portfolio / GitHub"),
+      values.heardFrom ? null : "Please tell us how you found this job.",
+      values.heardFrom === CAREERS_SOURCE_OTHER
+        ? validateRequiredText(values.heardFromOther, "Where you found this job", 2, 120)
+        : null,
     ];
     const first = checks.find(Boolean);
     if (first) {
@@ -119,12 +152,15 @@ export function CareersForm({
       return;
     }
 
+    submitting.current = true;
     setStatus("loading");
     const fd = new FormData();
     Object.entries({ ...values, preferredRole }).forEach(([k, v]) => fd.append(k, v));
     if (file) fd.append("resume", file);
     fd.append("website", honeypot);
     fd.append("formStartedAt", String(startedAt.current));
+    fd.append("submissionId", submissionId.current);
+    if (googleCredential) fd.append("googleCredential", googleCredential);
     if (captchaToken) fd.append("cf-turnstile-response", captchaToken);
 
     try {
@@ -138,6 +174,8 @@ export function CareersForm({
         return;
       }
       setStatus("success");
+      submissionId.current = newSubmissionId();
+      setGoogleCredential(null);
       setValues(initial);
       setFile(null);
       setFileName(null);
@@ -145,6 +183,8 @@ export function CareersForm({
       turnstileRef.current?.reset();
       setStatus("error");
       setError("Network error. Please try again.");
+    } finally {
+      submitting.current = false;
     }
   }
 
@@ -164,6 +204,7 @@ export function CareersForm({
 
   return (
     <form id="careers-form" noValidate onSubmit={onSubmit} className={formClass}>
+      <GoogleFill theme={theme} onProfile={applyGoogleProfile} />
       <div className="grid gap-5 sm:grid-cols-2">
         <label className={`${labelClass} sm:col-span-2`}>
           Role you&apos;re applying for *
@@ -299,6 +340,38 @@ export function CareersForm({
             placeholder="https://"
           />
         </label>
+        <label className={labelClass}>
+          How did you find this job? *
+          <select
+            className={inputClass}
+            value={values.heardFrom}
+            onChange={(e) => update("heardFrom", e.target.value)}
+            name="heardFrom"
+          >
+            <option value="" disabled>
+              Select one
+            </option>
+            {careerSourceOptions.map((option) => (
+              <option key={option} value={option}>
+                {option}
+              </option>
+            ))}
+          </select>
+        </label>
+        {values.heardFrom === CAREERS_SOURCE_OTHER ? (
+          <label className={labelClass}>
+            Where did you find it? *
+            <input
+              className={inputClass}
+              value={values.heardFromOther}
+              onChange={(e) => update("heardFromOther", e.target.value)}
+              name="heardFromOther"
+              placeholder="e.g. a newsletter or event"
+            />
+          </label>
+        ) : (
+          <div className="hidden sm:block" aria-hidden="true" />
+        )}
         <label className={`${labelClass} sm:col-span-2`}>
           Message / additional notes
           <textarea
