@@ -42,3 +42,9 @@ export const navLinks = [
   { href: "/careers", label: "Careers" },
   { href: "/contact", label: "Contact" },
 ] as const;
+
+export const socialLinks = [
+  { label: "Instagram", href: "https://www.instagram.com/xeroura_tech/" },
+  { label: "LinkedIn", href: "https://www.linkedin.com/company/xeroura/home/" },
+  { label: "Facebook", href: "https://www.facebook.com/profile.php?id=61595160746667" },
+] as const;

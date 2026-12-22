@@ -7,6 +7,7 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { infinityLogo } from "@/lib/media";
 import { mailtoHref, site } from "@/lib/site";
+import { SocialLinks } from "@/components/SocialLinks";
 
 export function LandingFooter() {
   const footerRef = useRef<HTMLDivElement | null>(null);
@@ -85,6 +86,10 @@ export function LandingFooter() {
           >
             Let&apos;s talk
           </Link>
+          <div className="mt-6">
+            <p className="font-medium text-black">Follow us</p>
+            <div className="mt-3"><SocialLinks /></div>
+          </div>
         </div>
       </div>
 
