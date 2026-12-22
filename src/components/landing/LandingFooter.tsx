@@ -86,10 +86,6 @@ export function LandingFooter() {
           >
             Let&apos;s talk
           </Link>
-          <div className="mt-6">
-            <p className="font-medium text-black">Follow us</p>
-            <div className="mt-3"><SocialLinks /></div>
-          </div>
         </div>
       </div>
 
@@ -111,6 +107,7 @@ export function LandingFooter() {
             <span className="font-medium text-[#666]">GSTIN:</span> {site.gstin}
           </p>
         </div>
+        <SocialLinks />
       </div>
     </footer>
   );
