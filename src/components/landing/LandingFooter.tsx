@@ -7,6 +7,7 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { infinityLogo } from "@/lib/media";
 import { mailtoHref, site } from "@/lib/site";
+import { SocialLinks } from "@/components/SocialLinks";
 
 export function LandingFooter() {
   const footerRef = useRef<HTMLDivElement | null>(null);
@@ -50,7 +51,7 @@ export function LandingFooter() {
   return (
     <footer
       ref={footerRef}
-      className="relative z-[6] mt-16 flex h-[90vh] flex-col bg-[#eeeeee] px-6 pb-10 pt-10 sm:h-[70vh] md:h-[100vh]"
+      className="relative z-[6] mt-16 flex min-h-[90vh] flex-col bg-[#eeeeee] px-6 pb-10 pt-10 sm:min-h-[70vh] md:min-h-[100vh]"
     >
       <div className="landing-footer-top mx-auto grid w-full max-w-[90rem] grid-cols-1 gap-12 px-2 text-sm text-[#666] sm:px-6 md:mt-10 md:grid-cols-3 md:gap-x-20 lg:gap-x-28 lg:px-10">
         <div className="landing-footer-block md:max-w-[16rem]">
@@ -88,7 +89,7 @@ export function LandingFooter() {
         </div>
       </div>
 
-      <div className="landing-footer-logo flex flex-1 flex-col items-center justify-center gap-4 px-4">
+      <div className="landing-footer-logo mt-14 flex min-h-[18rem] flex-1 flex-col items-center justify-center gap-4 px-4 sm:mt-16 md:mt-20">
         <Image
           src={infinityLogo}
           alt="Xeroura"
@@ -106,6 +107,7 @@ export function LandingFooter() {
             <span className="font-medium text-[#666]">GSTIN:</span> {site.gstin}
           </p>
         </div>
+        <SocialLinks />
       </div>
     </footer>
   );

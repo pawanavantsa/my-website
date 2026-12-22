@@ -4,6 +4,7 @@ import { ProductNodeField } from "@/components/products/ProductNodeField";
 import { ip } from "@/lib/inner-page";
 import { products } from "@/lib/products";
 import { site } from "@/lib/site";
+import { SocialLinks } from "@/components/SocialLinks";
 
 export function InnerPageShell({ children }: { children: ReactNode }) {
   return (
@@ -42,6 +43,7 @@ export function InnerPageShell({ children }: { children: ReactNode }) {
         {children}
 
         <footer className={`${ip.container} pb-8 pt-6 text-center`}>
+          <div className="mb-4"><SocialLinks dark /></div>
           <p className={`${ip.muted} text-xs`}>
             © {new Date().getFullYear()} {site.legalName}
           </p>
